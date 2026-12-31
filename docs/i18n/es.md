@@ -71,6 +71,11 @@ Activa **Start at login** para abrir la aplicación al iniciar sesión.
 Guarda tus ajustes en **Saved configurations**.
 **Restore Defaults…** solo deja activa la opción de ocultar el cronómetro de la barra de menús y conserva las configuraciones guardadas.
 
+Activa **Keep Hubstaff in the background on start** para iniciar el cronómetro sin abrir la ventana de Hubstaff.
+Si ya está en marcha, volver a iniciarlo no lo reinicia.
+**Tracked this week** compara las horas registradas con tu **Weekly target**.
+Aparece **Unavailable** si Hubstaff no tiene un límite semanal local para la organización o el proyecto activo.
+
 ## Configura el horario
 
 Haz clic en el cronómetro de la barra de menús y elige **Settings…**.
@@ -87,7 +92,9 @@ Ajusta cada margen por separado o pon ambos a `0` para respetar las horas exacta
 ## Display Utility (opcional)
 
 Esta función está desactivada de forma predeterminada.
-Solo si decides usarla, concede el permiso en **Ajustes del Sistema > Privacidad y seguridad > Accesibilidad**.
+El inicio en segundo plano también puede requerir el permiso de accesibilidad.
+Pulsa **Open System Settings** para concederlo si confías en la aplicación y vuelve a Hubstaffed o pulsa **Check Again**.
+[Guía de permisos con captura de pantalla](../../setup.md#accessibility)
 Mientras el cronómetro está en marcha, puede mover el puntero sin hacer clic si detecta actividad reciente del teclado.
 No guarda las teclas que pulsas.
 

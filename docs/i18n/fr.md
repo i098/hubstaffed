@@ -71,6 +71,11 @@ Activez **Start at login** pour lancer Hubstaffed à l’ouverture de session.
 Enregistrez vos réglages dans **Saved configurations**.
 **Restore Defaults…** ne laisse activé que le masquage du chronomètre dans la barre des menus, sans supprimer les configurations enregistrées.
 
+Activez **Keep Hubstaff in the background on start** pour démarrer le chronomètre sans ouvrir la fenêtre de Hubstaff.
+S’il est déjà en marche, un nouveau démarrage ne le remet pas à zéro.
+**Tracked this week** compare les heures enregistrées à votre objectif **Weekly target**.
+La mention **Unavailable** indique que Hubstaff ne dispose pas de limite hebdomadaire locale pour l’organisation ou le projet actif.
+
 ## Régler les horaires
 
 Cliquez sur le chronomètre dans la barre des menus, puis sur **Settings…**.
@@ -87,7 +92,9 @@ Réglez les deux marges séparément ou fixez-les à `0` pour respecter les hora
 ## Display Utility (facultatif)
 
 Cet utilitaire est désactivé par défaut.
-Accordez l’autorisation dans **Réglages Système > Confidentialité et sécurité > Accessibilité** uniquement si vous souhaitez l’utiliser.
+Le démarrage en arrière-plan peut aussi nécessiter l’autorisation d’accessibilité.
+Cliquez sur **Open System Settings** pour l’accorder si vous faites confiance à l’application, puis revenez dans Hubstaffed ou cliquez sur **Check Again**.
+[Guide des autorisations avec capture d’écran](../../setup.md#accessibility)
 Lorsque le chronomètre tourne, l’utilitaire peut déplacer le pointeur sans cliquer s’il détecte une activité récente au clavier.
 Il ne conserve pas les touches saisies.
 

@@ -7,6 +7,7 @@ let pollInterval: TimeInterval = 10
 
 struct Status: Decodable {
     struct Project: Decodable {
+        let id: Int?
         let name: String
         let tracked_today: String
     }
@@ -50,6 +51,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     let dock = DockModel()
     let utility = DisplayUtility()
     let configurations = Configurations()
+    let progress = WeeklyProgress()
+    private var startPending = false
+    private var backgroundStart: BackgroundStart?
     var lastTick = Date()
     var settingsWindow: NSWindow?
     var startReminder: NSAlert?
@@ -70,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         projectItem.isEnabled = false
         let openItem = NSMenuItem(title: "Open Hubstaff", action: #selector(openHubstaff), keyEquivalent: "")
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
-        let quitItem = NSMenuItem(title: "Quit Hubstaffed", action: #selector(quit), keyEquivalent: "q")
+        let quitItem = NSMenuItem(title: "Quit \(appName)", action: #selector(quit), keyEquivalent: "q")
         for item in [toggleItem, openItem, settingsItem, quitItem] { item.target = self }
         menu.items = [projectItem, .separator(), toggleItem, openItem, .separator(), settingsItem, quitItem]
         statusItem.menu = menu
@@ -105,6 +109,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             }
         }
         status = new
+        if settingsWindow?.isVisible == true && UserDefaults.standard.bool(forKey: WeeklyPlan.enabledKey) {
+            cliQueue.async {
+                let seconds = new.flatMap { status in
+                    status.active_project?.id.flatMap { WeeklyProgress.tracked(projectID: $0, today: status.seconds) }
+                }
+                DispatchQueue.main.async { self.progress.seconds = seconds }
+            }
+        }
         utility.update(tracking: new?.tracking == true)
         render()
         applyPendingDock()
@@ -116,12 +128,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         lastTick = now
         switch Schedule.action(after: previous, through: now) {
         case .start:
-            send("resume", scheduled: true)
+            send(.resume, scheduled: true)
         case .remind:
             if status?.tracking != true { remindToStart() }
         case .stop:
             if let startReminder, NSApp.modalWindow === startReminder.window { NSApp.abortModal() }
-            send("stop", scheduled: true)
+            send(.stop, scheduled: true)
         case nil:
             break
         }
@@ -174,7 +186,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             NSApp.activate(ignoringOtherApps: true)
             self.startReminder = alert
             defer { self.startReminder = nil }
-            if alert.runModal() == .alertFirstButtonReturn, self.status?.tracking != true { self.send("resume") }
+            if alert.runModal() == .alertFirstButtonReturn, self.status?.tracking != true { self.send(.resume) }
         }
     }
 
@@ -189,31 +201,68 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         button.image = tracking ? trackingImage : stoppedImage
         projectItem.title = status == nil ? "Hubstaff is not responding" : status?.active_project?.name ?? "No project selected"
         toggleItem.title = tracking ? "Stop Timer" : "Start Timer"
-        toggleItem.isEnabled = status != nil
+        toggleItem.isEnabled = status != nil && !startPending
     }
 
     func menuWillOpen(_ menu: NSMenu) { poll() }
 
     @objc func toggleTracking() {
-        send(status?.tracking == true ? "stop" : "resume")
+        guard !startPending else { return }
+        send(status?.tracking == true ? .stop : .resume)
     }
 
-    func send(_ command: String, scheduled: Bool = false) {
+    func send(_ command: TimerCommand, scheduled: Bool = false) {
+        let starting = command == .resume
+        if starting {
+            guard !startPending else { return }
+            startPending = true
+            toggleItem.isEnabled = false
+        }
         cliQueue.async {
-            let starting = command == "resume"
-            if scheduled, let data = runCLI("status"),
-               let fresh = try? JSONDecoder().decode(Status.self, from: data), fresh.tracking == starting {
-                DispatchQueue.main.async { self.apply(fresh) }
-                return
-            }
-            let ok = runCLI(command, autostart: scheduled && starting) != nil
+            let current = runCLI("status")
+            let launch = current == nil && starting && scheduled && !HubstaffDock.isRunning
+            if launch { self.prepareBackgroundStart() }
+            let data = launch ? runCLI("status", autostart: true) : current
+            let fresh = data.flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
+            let decision = command.decision(tracking: fresh?.tracking)
+            if starting && !launch && decision == .send { self.prepareBackgroundStart() }
+            let ok = decision == .unchanged || (decision == .send && runCLI(command.rawValue) != nil)
             DispatchQueue.main.async {
+                if starting {
+                    self.startPending = false
+                    self.finishBackgroundStart(success: ok)
+                }
+                if decision == .unchanged {
+                    self.apply(fresh)
+                    return
+                }
                 if !ok {
-                    self.showAlert("Could not \(command == "stop" ? "stop" : "start") the timer", "Hubstaff did not respond.")
+                    self.showAlert("Could not \(starting ? "start" : "stop") the timer", "Hubstaff did not respond.")
                 }
                 self.poll()
             }
         }
+    }
+
+    private func prepareBackgroundStart() {
+        guard BackgroundStart.enabled else { return }
+        DispatchQueue.main.sync { self.backgroundStart = BackgroundStart() }
+    }
+
+    private func finishBackgroundStart(success: Bool) {
+        guard let current = backgroundStart else { return }
+        guard success, BackgroundStart.enabled else { backgroundStart = nil; return }
+        current.hideWindows()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak current] in
+            if BackgroundStart.enabled { current?.hideWindows() }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak current] in
+            if self.backgroundStart === current { self.backgroundStart = nil }
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        utility.checkAccess(onReturn: true)
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -225,9 +274,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         configurations.refreshLogin()
         if dock.pending == nil { dock.location = HubstaffDock.location }
         if settingsWindow == nil {
-            let view = SettingsView(dock: dock, utility: utility, configurations: configurations) { [weak self] in self?.poll() }
+            let view = SettingsView(dock: dock, utility: utility, configurations: configurations, progress: progress) { [weak self] in self?.poll() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
-            window.title = "Hubstaffed"
+            window.title = appName
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
             window.center()
@@ -235,9 +284,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.makeKeyAndOrderFront(nil)
+        poll()
     }
 
     @objc func openHubstaff() {
+        backgroundStart = nil
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: hubstaffBundleID) where app.isHidden {
+            app.unhide()
+        }
         NSWorkspace.shared.openApplication(at: hubstaffURL, configuration: .init())
     }
 

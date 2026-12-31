@@ -81,6 +81,7 @@ struct Configuration: Codable, Equatable {
     var prompts = false
     var weekly: WeeklyPlan?
     var timerFormat: TimerFormat?
+    var backgroundStart: Bool?
 
     var summary: String {
         func time(_ minutes: Int) -> String { String(format: "%02d:%02d", minutes / 60, minutes % 60) }
@@ -103,7 +104,7 @@ struct Configuration: Codable, Equatable {
                              stopEnabled: schedule.stopEnabled, end: schedule.end,
                              startRange: schedule.startRange / 60, endRange: schedule.endRange / 60,
                              weekdaysOnly: schedule.weekdaysOnly, pointer: utility.pointer, prompts: utility.prompts,
-                             weekly: schedule.weekly, timerFormat: .current)
+                             weekly: schedule.weekly, timerFormat: .current, backgroundStart: BackgroundStart.enabled)
     }
 
     func apply(dock: DockModel, utility: DisplayUtility) {
@@ -117,6 +118,7 @@ struct Configuration: Codable, Equatable {
         defaults.set(weekdaysOnly, forKey: Schedule.weekdaysOnlyKey)
         (weekly ?? WeeklyPlan()).store()
         defaults.set((timerFormat ?? .compact).rawValue, forKey: TimerFormat.key)
+        defaults.set(backgroundStart ?? false, forKey: BackgroundStart.key)
         if utility.pointer != pointer { utility.pointer = pointer }
         if utility.prompts != prompts { utility.prompts = prompts }
         dock.request(icons)

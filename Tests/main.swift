@@ -114,6 +114,13 @@ precondition(HubstaffDock.Location.both.native == .both)
 precondition(HubstaffDock.Location.dockOnly.native == .dockOnly)
 print("Passed: both hidden uses Hubstaff’s supported menu-only mode, not a fourth native mode")
 
+precondition(TimerCommand.resume.decision(tracking: true) == .unchanged)
+precondition(TimerCommand.resume.decision(tracking: nil) == .unavailable)
+precondition(TimerCommand.resume.decision(tracking: false) == .send)
+precondition(TimerCommand.stop.decision(tracking: true) == .send)
+precondition(TimerCommand.stop.decision(tracking: false) == .unchanged)
+print("Passed: a running timer or missing status cannot trigger another resume")
+
 let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 defer { try? FileManager.default.removeItem(at: scratch) }
 let item = LoginItem(label: "test.timer", executable: "/Applications/Test Timer.app/Contents/MacOS/timer", directory: scratch)
@@ -129,12 +136,14 @@ func snapshot(_ store: Configurations) -> Configuration {
 let clean = snapshot(profiles)
 precondition(clean.icons == .dockOnly && !clean.login && clean.mode == .off && !clean.stopEnabled)
 precondition(clean.weekly?.enabled == false)
+precondition(clean.backgroundStart == false)
 precondition(!clean.pointer && !clean.prompts && !clean.weekdaysOnly && clean.startRange == 0 && clean.endRange == 0)
 precondition(profiles.saved.isEmpty && DockModel().pending == .dockOnly)
 
 let work = Configuration(icons: .neither, login: true, mode: .automatic, start: 475, stopEnabled: true,
                          end: 1150, startRange: 14, endRange: 33, weekdaysOnly: true, pointer: true, prompts: true,
-                         weekly: WeeklyPlan(enabled: true, hours: 37.5, style: .randomized, start: 510), timerFormat: .hidden)
+                         weekly: WeeklyPlan(enabled: true, hours: 37.5, style: .randomized, start: 510), timerFormat: .hidden,
+                         backgroundStart: true)
 try profiles.setLogin(true)
 work.apply(dock: freshDock, utility: utility)
 let agent = try PropertyListSerialization.propertyList(from: Data(contentsOf: item.file), format: nil) as! [String: Any]
@@ -177,6 +186,41 @@ do {
     preconditionFailure("Replaced an unrelated login item")
 } catch { precondition(item.enabled) }
 print("Passed: first launch, login item, settings migration, save, rename, reset, restore and delete")
+
+let legacy = try PropertyListDecoder().decode(Configuration.self, from: PropertyListEncoder().encode(Configuration()))
+legacy.apply(dock: freshDock, utility: utility)
+precondition(!BackgroundStart.enabled)
+
+let cache = scratch.appendingPathComponent("account")
+try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
+func writeRecords(_ file: String, _ items: String) throws {
+    let xml = "<boost_serialization><items>\(items)</items></boost_serialization>"
+    try Data(xml.utf8).write(to: cache.appendingPathComponent(file + ".xml"))
+}
+func duration(_ hours: Int, _ minutes: Int = 0) -> String {
+    "<time_duration_hours>\(hours)</time_duration_hours><time_duration_minutes>\(minutes)</time_duration_minutes><time_duration_seconds>0</time_duration_seconds>"
+}
+func timestamp(_ day: String) -> String {
+    "<ptime_date><date>\(day)</date></ptime_date><ptime_time_duration>\(duration(5))</ptime_time_duration>"
+}
+func period(_ group: Int, _ start: String, _ end: String, _ used: Int) -> String {
+    "<item><limit_group_id>\(group)</limit_group_id><start_time>\(timestamp(start))</start_time><stop_time>\(timestamp(end))</stop_time><server_used>\(duration(used))</server_used></item>"
+}
+try writeRecords("Project", "<item><id>42</id><metadata><organization_id>7</organization_id></metadata><server_tracked>\(duration(1, 30))</server_tracked></item>")
+try writeRecords("LimitGroup", "<item><organization_id>7</organization_id><group_id>1</group_id><project_id>0</project_id></item>")
+let boundary = ISO8601DateFormatter().date(from: "2026-12-28T05:00:00Z")!
+func tracked(_ now: Date, today: Int = 7200) -> Int? {
+    WeeklyProgress.tracked(projectID: 42, today: today, now: now, root: scratch)
+}
+precondition(tracked(boundary) == nil)
+try writeRecords("LimitPeriod", period(1, "20261221", "20261228", 40) + period(2, "20261228", "20270104", 99)
+                 + period(1, "20261228", "20261229", 3) + period(1, "20261228", "20270104", 21))
+precondition(tracked(boundary.addingTimeInterval(-1), today: 5400) == 40 * 3600)
+precondition(tracked(boundary) == 21 * 3600)
+precondition(tracked(boundary.addingTimeInterval(86400)) == 21 * 3600 + 1800)
+precondition(tracked(boundary.addingTimeInterval(86400), today: 5400) == 21 * 3600)
+precondition(tracked(boundary.addingTimeInterval(7 * 86400)) == nil)
+print("Passed: actual weekly hours, matching group, unsynced time, rollover and missing totals")
 
 var pacific = Calendar(identifier: .gregorian)
 pacific.timeZone = TimeZone(identifier: "America/Los_Angeles")!

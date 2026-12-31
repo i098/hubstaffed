@@ -2,6 +2,7 @@ import AppKit
 import GameplayKit
 import SwiftUI
 
+let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ProcessInfo.processInfo.processName
 let hubstaffBundleID = "com.netsoft.Hubstaff"
 let hubstaffSettingsURL = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/Hubstaff/settings.json")
@@ -20,7 +21,7 @@ enum HubstaffMenuControl {
             let confirmed = DispatchQueue.main.sync {
                 let alert = NSAlert()
                 alert.messageText = "Turn Hubstaff \(action) in Menu Bar Controls"
-                alert.informativeText = instructions + (trusted ? "" : "\n\nAllow Accessibility for \(Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ProcessInfo.processInfo.processName) to do this automatically.")
+                alert.informativeText = instructions + (trusted ? "" : "\n\nAllow Accessibility for \(appName) to do this automatically.")
                 alert.addButton(withTitle: "I turned it \(action)")
                 alert.addButton(withTitle: "Cancel")
                 NSApp.activate(ignoringOtherApps: true)
@@ -331,6 +332,7 @@ struct SettingsView: View {
     @ObservedObject var dock: DockModel
     @ObservedObject var utility: DisplayUtility
     @ObservedObject var configurations: Configurations
+    @ObservedObject var progress: WeeklyProgress
     let onDockChange: () -> Void
 
     // Command Line Tools ship the State property wrapper but not the SwiftUI macro plugin.
@@ -347,6 +349,7 @@ struct SettingsView: View {
     @ViewState private var hoursText = ""
     @FocusState private var editingHours: Bool
     @AppStorage(TimerFormat.key) private var timerFormat = TimerFormat.compact
+    @AppStorage(BackgroundStart.key) private var backgroundStart = false
 
     @AppStorage(WeeklyPlan.enabledKey) private var weeklyEnabled = false
     @AppStorage(WeeklyPlan.hoursKey) private var weeklyHours = WeeklyPlan().hours
@@ -395,6 +398,26 @@ struct SettingsView: View {
         } message: { Text(configurations.error ?? "") }
     }
 
+    private var backgroundNeedsAccess: Bool {
+        backgroundStart && !utility.hasAppAccess
+    }
+
+    private var permissionHelp: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(utility.accessStillDenied ? "macOS still denies access" : "Accessibility access needed", systemImage: "lock")
+                .font(.headline)
+            Text(utility.accessStillDenied
+                 ? "If \(appName) is already listed, remove its old entry. Use Show in Finder, then add this copy with +."
+                 : "Allow \(appName) in \(DisplayUtility.permissionPane). If it’s missing, use + to add the app.")
+                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Open System Settings") { utility.openPermissions() }
+                Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL]) }
+                Button("Check Again") { utility.checkAccess(onReturn: false) }
+            }
+        }
+    }
+
     private var settingsPage: some View {
         Form {
             Section("General") {
@@ -404,6 +427,8 @@ struct SettingsView: View {
                         do { try configurations.setLogin(enabled) }
                         catch { configurations.error = error.localizedDescription }
                     }))
+                Toggle("Keep Hubstaff in the background on start", isOn: $backgroundStart)
+                if backgroundNeedsAccess { permissionHelp }
                 Picker("Menu bar time", selection: $timerFormat) {
                     ForEach(TimerFormat.allCases, id: \.self) { format in
                         Text(format.rawValue).tag(format)
@@ -423,6 +448,9 @@ struct SettingsView: View {
             .disabled(dock.applying)
             Section("Schedule") {
                 Toggle("Weekly target", isOn: $weeklyEnabled)
+                    .onChange(of: weeklyEnabled) { enabled in
+                        if enabled { onDockChange() }
+                    }
                 if weeklyEnabled {
                     weeklySettings
                 } else {
@@ -452,11 +480,21 @@ struct SettingsView: View {
                     Text("Only while tracking, within 30 seconds of keyboard activity.")
                         .font(.callout).foregroundStyle(.secondary)
                 }
-                HStack {
-                    Text(utility.status).foregroundStyle(.secondary)
-                    Spacer()
-                    Button("Open Log") { utility.openLog() }
-                    Button("Restart") { utility.restart() }.disabled(!utility.running && utility.error == nil)
+                if utility.needsAccess && !backgroundNeedsAccess {
+                    permissionHelp
+                } else if utility.needsAccess {
+                    HStack {
+                        Text("Accessibility access needed")
+                        Spacer()
+                        Button("Open System Settings") { utility.openPermissions() }
+                    }
+                } else {
+                    HStack {
+                        Text(utility.status).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Open Log") { utility.openLog() }
+                        Button("Restart") { utility.restart() }.disabled(!utility.running && utility.error == nil)
+                    }
                 }
                 if let error = utility.error {
                     Text(error).foregroundStyle(.red)
@@ -491,6 +529,10 @@ struct SettingsView: View {
     @ViewBuilder private var weeklySettings: some View {
         let limit = WeeklyPlan.maximumHours(weekdaysOnly: weekdaysOnly)
         let parsed = WeeklyPlan.parseHours(hoursText, limit: limit)
+        LabeledContent("Tracked this week") {
+            let done = progress.seconds.map { (Double($0) / 3600).formatted(.number.precision(.fractionLength(2))) }
+            Text("\(done ?? "Unavailable") / \(weeklyHours.formatted()) h").monospacedDigit()
+        }
         HStack {
             Text("Hours per week")
             Spacer()
