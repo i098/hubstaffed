@@ -56,6 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         configurations.prepare(dock: dock, utility: utility)
+        if dock.pending == nil && HubstaffDock.nativeLocation == .neither {
+            dock.pending = .neither
+        }
         let button = statusItem.button!
         let size = NSFont.menuBarFont(ofSize: 0).pointSize
         button.font = .monospacedDigitSystemFont(ofSize: size, weight: .regular)
@@ -132,12 +135,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             // Restarting Hubstaff would stop a running timer, so check again right before doing it.
             let fresh = runCLI("status").flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
             let safe = fresh?.tracking == false || !HubstaffDock.isRunning
-            let error = safe ? HubstaffDock.setLocation(location) : nil
-            DispatchQueue.main.async {
-                self.dock.applying = false
-                self.dock.location = HubstaffDock.location
-                if safe { self.dock.pending = nil }
-                if let error { self.showAlert("Could not change Hubstaff’s icons", error) }
+            let nativeError = safe ? HubstaffDock.setNativeLocation(location) : nil
+            // A manual confirmation in System Settings must not block timer commands.
+            DispatchQueue.global(qos: .userInitiated).async {
+                let error = nativeError ?? (safe ? HubstaffDock.updateMenuControl(for: location) : nil)
+                DispatchQueue.main.async {
+                    self.dock.applying = false
+                    self.dock.location = HubstaffDock.location
+                    if safe { self.dock.pending = nil }
+                    if let error { self.showAlert("Could not change Hubstaff’s icons", error) }
+                }
             }
         }
     }

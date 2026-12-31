@@ -108,6 +108,12 @@ precondition(icons.selection == .neither)
 icons.request(.both)
 print("Passed: hide both icons in either order, switch pending locations and cancel")
 
+precondition(HubstaffDock.Location.neither.native == .menuBarOnly)
+precondition(HubstaffDock.Location.menuBarOnly.native == .menuBarOnly)
+precondition(HubstaffDock.Location.both.native == .both)
+precondition(HubstaffDock.Location.dockOnly.native == .dockOnly)
+print("Passed: both hidden uses Hubstaff’s supported menu-only mode, not a fourth native mode")
+
 let scratch = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
 defer { try? FileManager.default.removeItem(at: scratch) }
 let item = LoginItem(label: "test.timer", executable: "/Applications/Test Timer.app/Contents/MacOS/timer", directory: scratch)
