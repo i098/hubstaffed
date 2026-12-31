@@ -6,7 +6,102 @@ let hubstaffBundleID = "com.netsoft.Hubstaff"
 let hubstaffSettingsURL = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Application Support/Hubstaff/settings.json")
 
-/// Hubstaff's own "Show icon in" preference.
+enum HubstaffMenuControl {
+    static var hidden: Bool { UserDefaults.standard.bool(forKey: "hubstaffMenuControlHidden") }
+
+    static func setHidden(_ hide: Bool) -> String? {
+        let action = hide ? "off" : "on"
+        let instructions = "In System Settings → Menu Bar → Menu Bar Controls, turn Hubstaff \(action). Leave the companion timer on."
+        guard let url = URL(string: "x-apple.systempreferences:com.apple.ControlCenter-Settings.extension"),
+              NSWorkspace.shared.open(url) else { return instructions }
+
+        let trusted = AXIsProcessTrusted()
+        if !trusted || !updateControl(allowed: !hide) {
+            let confirmed = DispatchQueue.main.sync {
+                let alert = NSAlert()
+                alert.messageText = "Turn Hubstaff \(action) in Menu Bar Controls"
+                alert.informativeText = instructions + (trusted ? "" : "\n\nAllow Accessibility for \(Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ProcessInfo.processInfo.processName) to do this automatically.")
+                alert.addButton(withTitle: "I turned it \(action)")
+                alert.addButton(withTitle: "Cancel")
+                NSApp.activate(ignoringOtherApps: true)
+                return alert.runModal() == .alertFirstButtonReturn
+            }
+            guard confirmed else { return "Hubstaff’s menu bar setting was not confirmed." }
+        }
+        UserDefaults.standard.set(hide, forKey: "hubstaffMenuControlHidden")
+        return nil
+    }
+
+    private static func attribute(_ element: AXUIElement, _ key: String) -> AnyObject? {
+        var value: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, key as CFString, &value) == .success else { return nil }
+        return value
+    }
+
+    private static func children(_ element: AXUIElement) -> [AXUIElement] {
+        attribute(element, kAXChildrenAttribute) as? [AXUIElement] ?? []
+    }
+
+    private static func find(_ root: AXUIElement, _ role: String, _ label: String? = nil) -> AXUIElement? {
+        if attribute(root, kAXRoleAttribute) as? String == role,
+           label == nil || [kAXTitleAttribute, kAXDescriptionAttribute, kAXValueAttribute].contains(where: {
+               attribute(root, $0) as? String == label
+           }) { return root }
+        for child in children(root) {
+            if let match = find(child, role, label) { return match }
+        }
+        return nil
+    }
+
+    private static func waitFor<T>(_ read: () -> T?) -> T? {
+        let deadline = Date(timeIntervalSinceNow: 4)
+        repeat {
+            if let result = read() { return result }
+            Thread.sleep(forTimeInterval: 0.1)
+        } while Date() < deadline
+        return nil
+    }
+
+    private static func press(_ element: AXUIElement) -> Bool {
+        AXUIElementPerformAction(element, kAXPressAction as CFString) == .success
+    }
+
+    private static func updateControl(allowed: Bool) -> Bool {
+        guard let window = waitFor({ () -> AXUIElement? in
+            guard let app = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.systempreferences").first else {
+                return nil
+            }
+            return find(AXUIElementCreateApplication(app.processIdentifier), kAXWindowRole, "Menu Bar")
+        }) else { return false }
+        let openedHere = find(window, kAXSheetRole) == nil
+        if openedHere {
+            guard let button = waitFor({ find(window, kAXButtonRole, "Menu Bar Controls…") }), press(button) else {
+                return false
+            }
+        }
+        guard let sheet = waitFor({ find(window, kAXSheetRole) }),
+              let label = waitFor({ find(sheet, kAXStaticTextRole, "Hubstaff") }),
+              let parent = attribute(label, kAXParentAttribute), CFGetTypeID(parent) == AXUIElementGetTypeID() else {
+            return false
+        }
+
+        // Settings exposes a flat list of alternating labels and switches, including “Hubstaff Timer”.
+        let items = children(parent as! AXUIElement)
+        let matches = items.indices.filter { attribute(items[$0], kAXValueAttribute) as? String == "Hubstaff" }
+        guard matches.count == 1, let i = matches.first, i + 1 < items.count,
+              attribute(items[i + 1], kAXRoleAttribute) as? String == kAXCheckBoxRole else { return false }
+        let control = items[i + 1]
+        guard let current = attribute(control, kAXValueAttribute) as? Bool else { return false }
+        if current != allowed {
+            guard press(control), waitFor({ attribute(control, kAXValueAttribute) as? Bool == allowed ? true : nil }) != nil else {
+                return false
+            }
+        }
+        if openedHere, let done = find(sheet, kAXButtonRole, "Done") { _ = press(done) }
+        return true
+    }
+}
+
 enum HubstaffDock {
     enum Location: String, Codable {
         case both = "0"
@@ -16,6 +111,7 @@ enum HubstaffDock {
 
         var hideMenu: Bool { self == .dockOnly || self == .neither }
         var hideDock: Bool { self == .menuBarOnly || self == .neither }
+        var native: Location { self == .neither ? .menuBarOnly : self }
 
         init(hideMenu: Bool, hideDock: Bool) {
             self = hideMenu ? (hideDock ? .neither : .dockOnly) : (hideDock ? .menuBarOnly : .both)
@@ -27,10 +123,15 @@ enum HubstaffDock {
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    static var location: Location {
+    static var nativeLocation: Location {
         let client = load()?["client"] as? [String: Any]
         let preferences = client?["preferences"] as? [String: Any]
         return Location(rawValue: preferences?["taskbar_behavior"] as? String ?? "") ?? .both
+    }
+
+    static var location: Location {
+        let native = nativeLocation.native
+        return Location(hideMenu: native.hideMenu || HubstaffMenuControl.hidden, hideDock: native.hideDock)
     }
 
     /// Checks processes rather than NSRunningApplication: Hubstaff also has an unregistered child process,
@@ -45,9 +146,15 @@ enum HubstaffDock {
         }
     }
 
-    /// Hubstaff reads the setting at launch and rewrites the file while running, so it must be closed for the edit.
-    /// Returns an error message, or nil on success. Blocks; call off the main thread, with tracking stopped.
-    static func setLocation(_ location: Location) -> String? {
+    static func updateMenuControl(for location: Location) -> String? {
+        if location == .neither { return HubstaffMenuControl.setHidden(true) }
+        if !location.hideMenu && HubstaffMenuControl.hidden { return HubstaffMenuControl.setHidden(false) }
+        return nil
+    }
+
+    /// Hubstaff rewrites its preferences on quit. Wait for both processes before saving.
+    static func setNativeLocation(_ location: Location) -> String? {
+        guard nativeLocation != location.native else { return nil }
         let wasRunning = isRunning
         NSRunningApplication.runningApplications(withBundleIdentifier: hubstaffBundleID).forEach { $0.terminate() }
         let deadline = Date(timeIntervalSinceNow: 15)
@@ -66,7 +173,7 @@ enum HubstaffDock {
               var preferences = client["preferences"] as? [String: Any] else {
             return "Hubstaff's settings file could not be read."
         }
-        preferences["taskbar_behavior"] = location.rawValue
+        preferences["taskbar_behavior"] = location.native.rawValue
         client["preferences"] = preferences
         root["client"] = client
         do {

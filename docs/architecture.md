@@ -34,7 +34,8 @@ It looks for the English **Keep Idle Time** button in the official Hubstaff proc
 | `local.hubstaffed` user defaults | Schedule, seed, saved configurations, pending icon changes and optional switches |
 | `~/Library/LaunchAgents/local.hubstaffed.plist` | Opens the installed app when **Start at login** is enabled |
 | `~/Library/Logs/Hubstaffed.log` | Helper starts, access errors, pointer and prompt actions |
-| `~/Library/Application Support/Hubstaff/settings.json` | Both icon switches update `client.preferences.taskbar_behavior` while Hubstaff is closed |
+| `~/Library/Application Support/Hubstaff/settings.json` | Changes Hubstaff’s native icon location while Hubstaff is closed |
+| macOS Control Center menu bar preferences | Hiding both icons uses Hubstaff’s menu-only mode and switches off only its own menu bar entry |
 
 The CLI and the icon setting depend on the installed Hubstaff version.
 Treat the official settings file and CLI output as private.

@@ -122,7 +122,8 @@ If your menu bar hides the stopwatch, open `~/Applications/Hubstaffed.app` again
 Open **Settings…** to configure the [schedule](docs/usage.md#schedule).
 The interface is in English.
 
-Only the optional [Display Utility](docs/usage.md#display-utility) needs Accessibility access.
+Accessibility lets Hubstaffed change Hubstaff’s **Menu Bar Controls** switch automatically when hiding or restoring both icons. Without it, follow the prompt to change that switch yourself.
+The optional [Display Utility](docs/usage.md#display-utility) also needs Accessibility access.
 For first use, follow the macOS prompt, open **System Settings → Privacy & Security → Accessibility**, and allow the requested Hubstaffed helper if you trust it.
 Return to Settings and click **Restart** if the helper stopped.
 Do not grant permissions to unrelated apps.

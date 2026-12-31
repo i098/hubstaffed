@@ -33,7 +33,10 @@ If you added the app manually in macOS Login Items, remove that separate entry b
 
 Turn on **Hide Hubstaff’s menu bar timer** to remove the gray timer from the menu bar.
 Turn on **Hide Hubstaff from Dock** to remove its Dock icon.
-You can turn on both switches and still use **Open Hubstaff** from Hubstaffed’s stopwatch menu.
+On Macs with a per-app menu bar control for Hubstaff, turning on both switches hides its Dock icon and its timer, including in menu bar overflow.
+Hubstaffed’s stopwatch stays available. Choose **Open Hubstaff** to reach the official app.
+Turn off **Hide Hubstaff’s menu bar timer** to restore its macOS menu bar permission.
+Hubstaffed opens **System Settings → Menu Bar → Menu Bar Controls** to change **Hubstaff**. If Accessibility is off, change the switch there and confirm in Hubstaffed.
 Turn both switches off to show both official icons.
 
 Hubstaffed waits for tracking to stop before restarting Hubstaff to apply the change.
