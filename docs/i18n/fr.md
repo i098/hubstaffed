@@ -67,7 +67,9 @@ bash scripts/install.sh
 ```
 
 Le script compile l’application, l’installe dans `~/Applications/Hubstaffed.app` et la lance.
-Il ajoute aussi l’agent `local.hubstaffed` à votre compte macOS pour lancer Hubstaffed à chaque ouverture de session.
+Activez **Start at login** pour lancer Hubstaffed à l’ouverture de session.
+Enregistrez vos réglages dans **Saved configurations**.
+**Restore Defaults…** ne laisse activé que le masquage du chronomètre dans la barre des menus, sans supprimer les configurations enregistrées.
 
 ## Régler les horaires
 
@@ -77,8 +79,9 @@ L’interface est en anglais et la programmation est désactivée par défaut.
 - **Start time** : choisissez **Start timer** pour lancer le chronomètre, **Remind me** pour recevoir un rappel ou **Off** pour ne rien programmer.
 - **End time** : choisissez **Stop timer** pour arrêter le chronomètre ou **Off** pour le laisser en l’état.
 
-La programmation s’applique du lundi au vendredi et permet de terminer un service après minuit.
-Par défaut, le début et la fin peuvent chacun varier de ±60 minutes, à la seconde près.
+Activez **Weekdays only** pour exclure les week-ends.
+Un service peut se terminer après minuit.
+Chaque décalage est nul par défaut et peut atteindre ±60 minutes, à la seconde près.
 Réglez les deux marges séparément ou fixez-les à `0` pour respecter les horaires exacts.
 
 ## Display Utility (facultatif)

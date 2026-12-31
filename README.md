@@ -14,9 +14,9 @@
 
 English · [العربية](docs/i18n/ar.md) · [中文](docs/i18n/zh.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with separate start and stop times, offsets and two optional display controls">
+<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with both official icons hidden, a menu bar time picker, saved configurations and an optional weekly target">
 
-*Scheduling and Display Utility are off until you turn them on.*
+*Both Hubstaff icons are hidden in this example. The Hubstaffed stopwatch stays visible.*
 
 </div>
 
@@ -27,8 +27,10 @@ Hubstaff does not publish or endorse this project.
 ## Features
 
 - **[Timer](docs/usage.md#timer):** Start or stop the selected project or task from the stopwatch menu.
-- **[Icon visibility](docs/usage.md#hubstaff-icons):** Hide Hubstaff’s gray timer while keeping Hubstaffed in the menu bar.
+- **[Menu bar](docs/usage.md#hubstaff-icons):** Hide either or both Hubstaff icons. Show a clock, decimal hours or just the stopwatch.
+- **[Saved configurations](docs/usage.md#saved-configurations):** Save a setup, restore defaults or open Hubstaffed at login.
 - **[Schedule](docs/usage.md#schedule):** Set a reminder or automatic start, an optional stop, weekday limits and independent time offsets.
+- **[Weekly target](docs/usage.md#weekly-target):** Plan daily starts and stops that add up to your chosen weekly hours, with even or randomized shifts.
 - **[Display Utility](docs/usage.md#display-utility):** Choose click-free pointer movement or automatic acceptance of **Keep Idle Time** after recent keyboard activity.
   Both are off by default.
   The second option can change recorded work time.
@@ -40,7 +42,7 @@ Hubstaff does not publish or endorse this project.
    No Git, Swift or Xcode required.
 3. Open the disk image, drag **Hubstaffed** to **Applications**, then eject the image.
 4. Open **Hubstaffed** from Applications and choose **stopwatch → Settings…**.
-   Turn on **Hide Hubstaff’s menu bar timer** to see only the new timer in the menu bar.
+   New installations hide Hubstaff’s gray menu bar timer and leave all other switches off.
 
 The app is locally signed, not notarized by Apple.
 macOS may block the first launch.

@@ -8,10 +8,18 @@ let hubstaffSettingsURL = FileManager.default.homeDirectoryForCurrentUser
 
 /// Hubstaff's own "Show icon in" preference.
 enum HubstaffDock {
-    enum Location: String {
+    enum Location: String, Codable {
         case both = "0"
         case menuBarOnly = "1"
         case dockOnly = "2"
+        case neither = "3"
+
+        var hideMenu: Bool { self == .dockOnly || self == .neither }
+        var hideDock: Bool { self == .menuBarOnly || self == .neither }
+
+        init(hideMenu: Bool, hideDock: Bool) {
+            self = hideMenu ? (hideDock ? .neither : .dockOnly) : (hideDock ? .menuBarOnly : .both)
+        }
     }
 
     private static func load() -> [String: Any]? {
@@ -72,7 +80,7 @@ enum HubstaffDock {
 }
 
 struct Schedule: Equatable {
-    enum StartMode: String { case off, automatic, reminder }
+    enum StartMode: String, Codable { case off, automatic, reminder }
     enum Action { case start, remind, stop }
 
     static let startModeKey = "startMode"
@@ -94,6 +102,7 @@ struct Schedule: Equatable {
             startModeKey: mode.rawValue, startMinutesKey: 9 * 60,
             stopMinutesKey: 17 * 60, weekdaysOnlyKey: true,
             startRangeKey: 60, endRangeKey: 60,
+            WeeklyPlan.hoursKey: WeeklyPlan().hours, WeeklyPlan.startKey: WeeklyPlan().start,
         ])
     }
 
@@ -103,6 +112,7 @@ struct Schedule: Equatable {
     }
 
     let mode: StartMode
+    let weekly: WeeklyPlan
     let stopEnabled: Bool
     let start, end, startRange, endRange: Int
     let weekdaysOnly: Bool
@@ -113,6 +123,7 @@ struct Schedule: Equatable {
     init(now: Date, calendar: Calendar = .current) {
         let defaults = UserDefaults.standard
         mode = StartMode(rawValue: defaults.string(forKey: Self.startModeKey) ?? "") ?? .off
+        weekly = WeeklyPlan.current()
         stopEnabled = defaults.bool(forKey: Self.stopEnabledKey)
         start = defaults.integer(forKey: Self.startMinutesKey)
         end = defaults.integer(forKey: Self.stopMinutesKey)
@@ -126,6 +137,13 @@ struct Schedule: Equatable {
 
     // Keep the draws stable across restarts, even when a shift crosses midnight.
     func events() -> [Event] {
+        if weekly.enabled {
+            return [-7, 0, 7].flatMap { offset in
+                let anchor = calendar.date(byAdding: .day, value: offset, to: today)!
+                return weekly.shifts(containing: anchor, calendar: calendar, weekdaysOnly: weekdaysOnly, seed: seed)
+                    .flatMap { [Event(action: .start, date: $0.start), Event(action: .stop, date: $0.end)] }
+            }
+        }
         guard mode != .off || stopEnabled else { return [] }
         var nominal: [Event] = []
         let overnight = mode != .off && end < start
@@ -179,7 +197,8 @@ struct Schedule: Equatable {
 
     static func action(after previous: Date, through now: Date) -> Action? {
         guard let due = events(near: now).last(where: { $0.date <= now }), due.date > previous else { return nil }
-        if due.action == .stop || (due.action == .start && UserDefaults.standard.bool(forKey: stopEnabledKey)) {
+        if due.action == .stop || (due.action == .start && (UserDefaults.standard.bool(forKey: stopEnabledKey)
+            || UserDefaults.standard.bool(forKey: WeeklyPlan.enabledKey))) {
             return due.action
         }
         return now.timeIntervalSince(due.date) < 3600 ? due.action : nil
@@ -188,7 +207,10 @@ struct Schedule: Equatable {
 
 final class DockModel: ObservableObject {
     @Published var location = HubstaffDock.location
-    @Published var pending: HubstaffDock.Location?
+    @Published var pending = UserDefaults.standard.string(forKey: "pendingIconLocation")
+        .flatMap(HubstaffDock.Location.init(rawValue:)) {
+        didSet { UserDefaults.standard.set(pending?.rawValue, forKey: "pendingIconLocation") }
+    }
     @Published var applying = false
 
     var selection: HubstaffDock.Location { pending ?? location }
@@ -201,7 +223,28 @@ final class DockModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var dock: DockModel
     @ObservedObject var utility: DisplayUtility
+    @ObservedObject var configurations: Configurations
     let onDockChange: () -> Void
+
+    // Command Line Tools ship the State property wrapper but not the SwiftUI macro plugin.
+    private typealias ViewState<Value> = SwiftUI.State<Value>
+    @ViewState private var showSaved = false
+    @ViewState private var name = ""
+    @ViewState private var deleting: String?
+    @ViewState private var resetting = false
+    @ViewState private var replacing = false
+    @ViewState private var renaming: String?
+    @ViewState private var newName = ""
+    @FocusState private var editingName: Bool
+    @ViewState private var preview = false
+    @ViewState private var hoursText = ""
+    @FocusState private var editingHours: Bool
+    @AppStorage(TimerFormat.key) private var timerFormat = TimerFormat.compact
+
+    @AppStorage(WeeklyPlan.enabledKey) private var weeklyEnabled = false
+    @AppStorage(WeeklyPlan.hoursKey) private var weeklyHours = WeeklyPlan().hours
+    @AppStorage(WeeklyPlan.startKey) private var weeklyStart = WeeklyPlan().start
+    @AppStorage(WeeklyPlan.styleKey) private var weeklyStyle = WeeklyPlan.Style.structured
 
     @AppStorage(Schedule.startModeKey) private var startMode = Schedule.StartMode.off
     @AppStorage(Schedule.startMinutesKey) private var startMinutes = 9 * 60
@@ -212,10 +255,59 @@ struct SettingsView: View {
     @AppStorage(Schedule.endRangeKey) private var endRange = 60
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("Page", selection: $showSaved) {
+                Text("Settings").tag(false)
+                Text("Saved configurations").tag(true)
+            }
+            .labelsHidden().pickerStyle(.segmented).padding(.horizontal, 20).padding(.top, 12)
+            if showSaved { savedPage } else { settingsPage }
+            Divider()
+            HStack {
+                Button("Restore Defaults…") { resetting = true }
+                    .disabled(dock.applying)
+                Spacer()
+                if showSaved {
+                    Button("Back to Settings") { showSaved = false }
+                } else {
+                    Button("Save Current…") { showSaved = true }
+                }
+            }
+            .padding(.horizontal, 20).padding(.vertical, 12)
+        }
+        .frame(width: 464, height: min(768, (NSScreen.main?.visibleFrame.height ?? 800) - 56))
+        .alert("Restore defaults?", isPresented: $resetting) {
+            Button("Cancel", role: .cancel) {}
+            Button("Restore Defaults", role: .destructive) { apply(Configuration()) }
+        } message: {
+            Text("Only Hide Hubstaff’s menu bar timer will stay on. Saved configurations won’t change.")
+        }
+        .alert("Could not update settings", isPresented: Binding(
+            get: { configurations.error != nil }, set: { if !$0 { configurations.error = nil } })) {
+            Button("OK") {}
+        } message: { Text(configurations.error ?? "") }
+    }
+
+    private var settingsPage: some View {
         Form {
-            Section("Hubstaff icons") {
-                iconToggle("Hide Hubstaff’s menu bar timer", when: .dockOnly)
-                iconToggle("Hide Hubstaff from Dock", when: .menuBarOnly)
+            Section("General") {
+                Toggle("Start at login", isOn: Binding(
+                    get: { configurations.login },
+                    set: { enabled in
+                        do { try configurations.setLogin(enabled) }
+                        catch { configurations.error = error.localizedDescription }
+                    }))
+                Picker("Menu bar time", selection: $timerFormat) {
+                    ForEach(TimerFormat.allCases, id: \.self) { format in
+                        Text(format.rawValue).tag(format)
+                    }
+                }
+                Toggle("Hide Hubstaff’s menu bar timer", isOn: Binding(
+                    get: { dock.selection.hideMenu },
+                    set: { requestIcons(hideMenu: $0, hideDock: dock.selection.hideDock) }))
+                Toggle("Hide Hubstaff from Dock", isOn: Binding(
+                    get: { dock.selection.hideDock },
+                    set: { requestIcons(hideMenu: dock.selection.hideMenu, hideDock: $0) }))
                 if dock.pending != nil {
                     Text(dock.applying ? "Updating Hubstaff…" : "Applies when the timer stops")
                         .font(.callout).foregroundStyle(.secondary)
@@ -223,28 +315,20 @@ struct SettingsView: View {
             }
             .disabled(dock.applying)
             Section("Schedule") {
-                row("Start time", minutes: $startMinutes, enabled: startMode != .off) {
-                    Picker("At start", selection: $startMode) {
-                        Text("Off").tag(Schedule.StartMode.off)
-                        Text("Start timer").tag(Schedule.StartMode.automatic)
-                        Text("Remind me").tag(Schedule.StartMode.reminder)
-                    }
+                Toggle("Weekly target", isOn: $weeklyEnabled)
+                if weeklyEnabled {
+                    weeklySettings
+                } else {
+                    dailySettings
                 }
-                row("End time", minutes: $autoStopMinutes, enabled: autoStopEnabled) {
-                    Picker("At end", selection: $autoStopEnabled) {
-                        Text("Off").tag(false)
-                        Text("Stop timer").tag(true)
-                    }
-                }
-                offset("Start offset", minutes: $startRange, enabled: startMode != .off)
-                offset("End offset", minutes: $endRange, enabled: autoStopEnabled)
-                if startMode != .off && autoStopEnabled && autoStopMinutes <= startMinutes {
-                    Text(autoStopMinutes == startMinutes ? "Times match. Only the timer stop will run." : "Ends the next day.")
-                        .font(.callout).foregroundStyle(.secondary)
-                }
-                Toggle("Weekdays only", isOn: $weekdaysOnly)
-                    .disabled(startMode == .off && !autoStopEnabled)
-                if startMode != .off || autoStopEnabled {
+                Toggle("Weekdays only", isOn: Binding(
+                    get: { weekdaysOnly },
+                    set: { enabled in
+                        weeklyHours = min(weeklyHours, WeeklyPlan.maximumHours(weekdaysOnly: enabled))
+                        weekdaysOnly = enabled
+                    }))
+                    .disabled(!weeklyEnabled && startMode == .off && !autoStopEnabled)
+                if weeklyEnabled || startMode != .off || autoStopEnabled {
                     TimelineView(.periodic(from: .now, by: 1)) { context in
                         if let next = Schedule.events(near: context.date).first(where: { $0.date > context.date }) {
                             let label = next.action == .stop ? "Next stop" : next.action == .start ? "Next start" : "Next reminder"
@@ -273,18 +357,202 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 440)
-        .fixedSize()
     }
 
-    private func iconToggle(_ title: String, when location: HubstaffDock.Location) -> some View {
-        Toggle(title, isOn: Binding(
-            get: { dock.selection == location },
-            set: { enabled in
-                dock.request(enabled ? location : .both)
-                onDockChange()
-            }))
-        .help("Hubstaff must keep at least one icon visible. Hubstaffed’s timer stays in the menu bar.")
+    @ViewBuilder private var dailySettings: some View {
+        row("Start time", minutes: $startMinutes, enabled: startMode != .off) {
+            Picker("At start", selection: $startMode) {
+                Text("Off").tag(Schedule.StartMode.off)
+                Text("Start timer").tag(Schedule.StartMode.automatic)
+                Text("Remind me").tag(Schedule.StartMode.reminder)
+            }
+        }
+        row("End time", minutes: $autoStopMinutes, enabled: autoStopEnabled) {
+            Picker("At end", selection: $autoStopEnabled) {
+                Text("Off").tag(false)
+                Text("Stop timer").tag(true)
+            }
+        }
+        offset("Start offset", minutes: $startRange, enabled: startMode != .off)
+        offset("End offset", minutes: $endRange, enabled: autoStopEnabled)
+        if startMode != .off && autoStopEnabled && autoStopMinutes <= startMinutes {
+            Text(autoStopMinutes == startMinutes ? "Times match. Only the timer stop will run." : "Ends the next day.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    @ViewBuilder private var weeklySettings: some View {
+        let limit = WeeklyPlan.maximumHours(weekdaysOnly: weekdaysOnly)
+        let parsed = WeeklyPlan.parseHours(hoursText, limit: limit)
+        HStack {
+            Text("Hours per week")
+            Spacer()
+            TextField("Hours per week", text: Binding(
+                get: { editingHours ? hoursText : weeklyHours.formatted() },
+                set: { text in
+                    hoursText = text
+                    if let value = WeeklyPlan.parseHours(text, limit: limit) { weeklyHours = value }
+                }))
+                .labelsHidden().focused($editingHours)
+                .textFieldStyle(.roundedBorder).multilineTextAlignment(.trailing)
+                .monospacedDigit().frame(width: 78)
+                .onChange(of: editingHours) { editing in
+                    if editing { hoursText = weeklyHours.formatted() }
+                }
+                .onSubmit { if parsed != nil { editingHours = false } }
+            Stepper("Adjust hours", value: $weeklyHours, in: 0.01...limit, step: 1)
+                .labelsHidden()
+                .onChange(of: weeklyHours) { value in
+                    if parsed != value { hoursText = value.formatted() }
+                }
+        }
+        if editingHours && parsed == nil {
+            Text("Enter 0.01–\(limit.formatted()) hours, up to two decimal places.").foregroundStyle(.secondary)
+        }
+        Picker("Daily times", selection: $weeklyStyle) {
+            Text("Structured").tag(WeeklyPlan.Style.structured)
+            Text("Randomized").tag(WeeklyPlan.Style.randomized)
+        }
+        .pickerStyle(.segmented)
+        row("Preferred start", minutes: $weeklyStart, enabled: true) { EmptyView() }
+        DisclosureGroup("Daily auto-start and stop", isExpanded: $preview) {
+            TimelineView(.everyMinute) { context in
+                let schedule = Schedule(now: context.date)
+                let shifts = schedule.weekly.shifts(containing: context.date, calendar: schedule.calendar,
+                                                    weekdaysOnly: weekdaysOnly, seed: schedule.seed)
+                ForEach(shifts, id: \.start) { shift in
+                    let time = Date.FormatStyle.dateTime.hour().minute().second()
+                    LabeledContent(shift.start.formatted(.dateTime.weekday(.wide)),
+                                   value: "\(shift.start.formatted(time)) – \(shift.end.formatted(time))")
+                        .monospacedDigit()
+                }
+            }
+            Text("Planned time only. Starts move earlier if needed to finish the same day.")
+                .font(.callout).foregroundStyle(.secondary)
+        }
+    }
+
+    private var renameTarget: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+    private var savedPage: some View {
+        Form {
+            Section("Save current settings") {
+                HStack {
+                    TextField("Configuration name", text: $name, prompt: Text("Configuration name")).labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(renaming != nil)
+                    Button("Save") {
+                        if configurations.saved[trimmedName] != nil { replacing = true }
+                        else { save() }
+                    }
+                    .disabled(trimmedName.isEmpty || trimmedName.count > 64 || dock.applying || renaming != nil)
+                }
+                if trimmedName.count > 64 {
+                    Text("Use 64 characters or fewer.").foregroundStyle(.secondary)
+                }
+            }
+            Section("Saved configurations") {
+                if configurations.saved.isEmpty {
+                    Text("No saved configurations").foregroundStyle(.secondary)
+                }
+                ForEach(configurations.saved.keys.sorted(), id: \.self) { key in
+                    if let config = configurations.saved[key] {
+                        if renaming == key {
+                            renameRow(key)
+                        } else {
+                            HStack {
+                                VStack(alignment: .leading, spacing: 3) {
+                                    Button {
+                                        newName = key
+                                        renaming = key
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Text(key).lineLimit(2).truncationMode(.middle)
+                                            Image(systemName: "pencil").foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    .buttonStyle(.plain)
+                                    .help("Rename configuration")
+                                    .accessibilityLabel("Rename \(key)")
+                                    Text(config.summary).font(.callout).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                Button("Apply") { apply(config) }.disabled(dock.applying)
+                                Button { deleting = key } label: {
+                                    Image(systemName: "trash")
+                                }
+                                .accessibilityLabel("Delete \(key)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .onDisappear { renaming = nil }
+        .alert("Replace “\(trimmedName)”?", isPresented: $replacing) {
+            Button("Cancel", role: .cancel) {}
+            Button("Replace", role: .destructive) { save() }
+        }
+        .alert("Delete “\(deleting ?? "")”?", isPresented: Binding(
+            get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { key in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                var values = configurations.saved
+                values[key] = nil
+                do { try configurations.persist(values) }
+                catch { configurations.error = error.localizedDescription }
+            }
+        } message: { _ in Text("Your active settings won’t change.") }
+    }
+
+    @ViewBuilder private func renameRow(_ key: String) -> some View {
+        let taken = configurations.saved[renameTarget] != nil
+        HStack {
+            TextField("New name", text: $newName)
+                .labelsHidden().textFieldStyle(.roundedBorder)
+                .focused($editingName)
+                .onAppear { editingName = true }
+            Button("Cancel") { renaming = nil }.keyboardShortcut(.cancelAction)
+            Button("Rename") {
+                do {
+                    try configurations.rename(key, to: renameTarget)
+                    renaming = nil
+                } catch { configurations.error = error.localizedDescription }
+            }
+            .keyboardShortcut(.defaultAction)
+            .disabled(renameTarget.isEmpty || renameTarget.count > 64 || taken)
+        }
+        if taken && key != renameTarget {
+            Text("That name is already in use.").foregroundStyle(.secondary)
+        } else if renameTarget.count > 64 {
+            Text("Use 64 characters or fewer.").foregroundStyle(.secondary)
+        }
+    }
+
+    private func save() {
+        var values = configurations.saved
+        values[trimmedName] = .capture(icons: dock.selection, login: configurations.login, utility: utility)
+        do {
+            try configurations.persist(values)
+            name = ""
+        } catch { configurations.error = error.localizedDescription }
+    }
+
+    private func apply(_ config: Configuration) {
+        do {
+            try configurations.setLogin(config.login)
+            config.apply(dock: dock, utility: utility)
+            showSaved = false
+            onDockChange()
+        } catch { configurations.error = error.localizedDescription }
+    }
+
+    private func requestIcons(hideMenu: Bool, hideDock: Bool) {
+        dock.request(.init(hideMenu: hideMenu, hideDock: hideDock))
+        onDockChange()
     }
 
     private func offset(_ title: String, minutes: Binding<Int>, enabled: Bool) -> some View {

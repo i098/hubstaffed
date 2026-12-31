@@ -62,16 +62,19 @@ cd hubstaffed
 bash scripts/install.sh
 ```
 
-脚本会编译应用，将它安装到 `~/Applications/Hubstaffed.app`，为当前用户注册登录时启动的代理 `local.hubstaffed`，并立即启动应用。
+脚本会编译应用，将它安装到 `~/Applications/Hubstaffed.app` 并立即启动。
+如需登录时启动，请开启 **Start at login**。
+可在 **Saved configurations** 中保存设置。
+**Restore Defaults…** 仅开启隐藏菜单栏计时器的选项，不会删除已保存的配置。
 
 ## 设置计时计划
 
 点击菜单栏中的秒表图标，选择 **Settings…**（界面为英文）。
-计划默认关闭，仅在周一至周五生效，可跨午夜。
+计划默认关闭，可跨午夜。开启 **Weekdays only** 可跳过周末。
 
 - **Start time**：选择 **Off**（关闭）、**Start timer**（开始计时）或 **Remind me**（仅提醒）。
 - **End time**：选择 **Off**（关闭）或 **Stop timer**（停止计时）。
-- 开始和结束时间的随机偏移范围可分别设置，默认均为 ±60 分钟，精确到秒。
+- 开始和结束时间的随机偏移范围可分别设置，默认为零，最大为 ±60 分钟，精确到秒。
   如需准时执行，请将对应的偏移量设为 `0`。
 
 ### 可选的 Display Utility

@@ -27,11 +27,11 @@
    Only if you trust the release, use **System Settings → Privacy & Security → Open Anyway** for Hubstaffed.
    Do not proceed if macOS warns of malware or damaged software.
 6. Click the stopwatch and choose **Settings…**.
-   For automatic startup, add Hubstaffed under **System Settings → General → Login Items**.
-   The DMG does not install a login agent.
+   For automatic startup, enable **Start at login**.
+   To reuse a setup, see [Saved configurations](docs/usage.md#saved-configurations).
 
 To update, quit Hubstaffed and replace the app with the copy from the new DMG.
-To uninstall, remove its login item, quit Hubstaffed and move the app to Trash.
+To uninstall, turn off **Start at login**, quit Hubstaffed and move the app to Trash.
 Neither action stops the official Hubstaff timer.
 
 ## Build from source
@@ -112,11 +112,11 @@ Keep the official Hubstaff app open.
 
 ```sh
 bash scripts/install.sh
-launchctl print "gui/$(id -u)/local.hubstaffed" | grep 'state = running'
+pgrep -x hubstaffed
 ```
 
-The installer rebuilds the app, copies it to `~/Applications/Hubstaffed.app` and starts it through `~/Library/LaunchAgents/local.hubstaffed.plist`.
-It starts again when you sign in to macOS.
+The installer rebuilds the app, copies it to `~/Applications/Hubstaffed.app` and opens it.
+To start it automatically when you sign in to macOS, turn on **Start at login**.
 Click the stopwatch and check that it shows your selected project.
 If your menu bar hides the stopwatch, open `~/Applications/Hubstaffed.app` again in Finder to bring up Settings.
 Open **Settings…** to configure the [schedule](docs/usage.md#schedule).
@@ -129,7 +129,7 @@ Do not grant permissions to unrelated apps.
 
 ## Update a source installation
 
-From the cloned `hubstaffed` directory:
+Quit Hubstaffed, then run these commands from the cloned `hubstaffed` directory:
 
 ```sh
 git pull --ff-only
@@ -141,9 +141,9 @@ macOS may ask for Accessibility approval again after rebuilding.
 
 ## Uninstall a source installation
 
-To restore both official icons, turn off the active hide switch in **Hubstaff icons** and wait for any pending change to finish first.
+To restore both official icons, turn off both hide switches under **General** and wait for any pending change to finish first.
 Stop the official timer yourself if you want to end the work session.
-From the clone, run:
+Quit Hubstaffed, then run these commands from the clone:
 
 ```sh
 bash scripts/uninstall.sh

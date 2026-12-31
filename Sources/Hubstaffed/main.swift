@@ -49,12 +49,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var polling = false
     let dock = DockModel()
     let utility = DisplayUtility()
+    let configurations = Configurations()
     var lastTick = Date()
     var settingsWindow: NSWindow?
     var startReminder: NSAlert?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Schedule.registerDefaults()
+        configurations.prepare(dock: dock, utility: utility)
         let button = statusItem.button!
         let size = NSFont.menuBarFont(ofSize: 0).pointSize
         button.font = .monospacedDigitSystemFont(ofSize: size, weight: .regular)
@@ -172,12 +173,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func render() {
         let tracking = status?.tracking ?? false
-        var title = "–:––"
-        if let status {
-            let s = tracking ? max(0, Int(Date().timeIntervalSince(startDate))) : status.seconds
-            title = String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
-        }
+        let format = TimerFormat.current
+        let seconds = status.map { tracking ? max(0, Int(Date().timeIntervalSince(startDate))) : $0.seconds }
+        let title = format.title(seconds: seconds)
         let button = statusItem.button!
+        button.imagePosition = format == .hidden ? .imageOnly : .imageLeading
         if button.title != title { button.title = title }
         button.image = tracking ? trackingImage : stoppedImage
         projectItem.title = status == nil ? "Hubstaff is not responding" : status?.active_project?.name ?? "No project selected"
@@ -215,9 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openSettings() {
+        configurations.refreshLogin()
         if dock.pending == nil { dock.location = HubstaffDock.location }
         if settingsWindow == nil {
-            let view = SettingsView(dock: dock, utility: utility) { [weak self] in self?.poll() }
+            let view = SettingsView(dock: dock, utility: utility, configurations: configurations) { [weak self] in self?.poll() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = "Hubstaffed"
             window.styleMask = [.titled, .closable]

@@ -31,8 +31,8 @@ It looks for the English **Keep Idle Time** button in the official Hubstaff proc
 
 | Location | Purpose |
 | --- | --- |
-| `local.hubstaffed` user defaults | Schedule, seed and optional switches |
-| `~/Library/LaunchAgents/local.hubstaffed.plist` | Starts the menu bar app at login for source installations only |
+| `local.hubstaffed` user defaults | Schedule, seed, saved configurations, pending icon changes and optional switches |
+| `~/Library/LaunchAgents/local.hubstaffed.plist` | Opens the installed app when **Start at login** is enabled |
 | `~/Library/Logs/Hubstaffed.log` | Helper starts, access errors, pointer and prompt actions |
 | `~/Library/Application Support/Hubstaff/settings.json` | Both icon switches update `client.preferences.taskbar_behavior` while Hubstaff is closed |
 
