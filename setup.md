@@ -122,11 +122,29 @@ If your menu bar hides the stopwatch, open `~/Applications/Hubstaffed.app` again
 Open **Settings…** to configure the [schedule](docs/usage.md#schedule).
 The interface is in English.
 
-Accessibility lets Hubstaffed change Hubstaff’s **Menu Bar Controls** switch automatically when hiding or restoring both icons. Without it, follow the prompt to change that switch yourself.
-The optional [Display Utility](docs/usage.md#display-utility) also needs Accessibility access.
-For first use, follow the macOS prompt, open **System Settings → Privacy & Security → Accessibility**, and allow the requested Hubstaffed helper if you trust it.
-Return to Settings and click **Restart** if the helper stopped.
-Do not grant permissions to unrelated apps.
+## Accessibility
+
+Accessibility lets Hubstaffed hide the window on start even when Hubstaff has no Dock icon.
+It also lets Hubstaffed change **Menu Bar Controls** automatically and run the optional [Display Utility](docs/usage.md#display-utility).
+You can use the basic timer and view weekly progress without granting access.
+
+1. Click **Open System Settings** beside the feature that needs access.
+   macOS opens **Privacy & Security → Accessibility** or **System & App Protection Override** on macOS 27.
+2. Allow **Hubstaffed** only if you trust it. This permission lets apps control other apps on your Mac.
+   If it is missing, click **Show in Finder** to locate your installed app and add it with **+**.
+3. Return to Hubstaffed to retry, or click **Check Again**.
+
+<img src="docs/images/accessibility.png" width="440" alt="The permission prompt with Open System Settings, Show in Finder and Check Again">
+
+If macOS still denies access even though the app appears in the list, the entry may refer to a different copy or an older signature.
+Remove only the stale Hubstaffed entry, then use **Show in Finder** to add the copy you are running.
+The downloadable build is ad hoc signed, so a new version may need approval again.
+
+For local builds, you can reuse your own valid Mac signing identity across updates:
+```sh
+HUBSTAFFED_SIGN_IDENTITY="Apple Development" bash scripts/install.sh
+```
+Use the same identity each time. The first switch to a different signing identity needs a new approval.
 
 ## Update a source installation
 

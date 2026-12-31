@@ -13,7 +13,8 @@ compiler=(xcrun swiftc -O -swift-version 5 -target arm64-apple-macos13.0)
 "${compiler[@]}" Sources/Hubstaffed/*.swift -o "$app/Contents/MacOS/hubstaffed"
 cp Sources/Hubstaffed/Info.plist "$app/Contents/Info.plist"
 plutil -lint "$app/Contents/Info.plist"
-codesign --force --sign - "$app/Contents/Helpers/display-utility"
-codesign --force --sign - "$app"
+identity=${HUBSTAFFED_SIGN_IDENTITY:--}
+codesign --force --sign "$identity" "$app/Contents/Helpers/display-utility"
+codesign --force --sign "$identity" "$app"
 codesign --verify --deep --strict "$app"
 echo "Built $app"

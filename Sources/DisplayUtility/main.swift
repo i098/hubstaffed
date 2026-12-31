@@ -78,12 +78,9 @@ func handleIdlePrompt() -> Bool {
 
 let parent = getppid()
 guard parent > 1, pointerEnabled || promptsEnabled else { exit(1) }
-if !AXIsProcessTrusted() {
-    let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-    guard AXIsProcessTrustedWithOptions(options) else {
-        log("Accessibility permission required")
-        exit(2)
-    }
+guard AXIsProcessTrusted() else {
+    log("Accessibility permission required")
+    exit(2)
 }
 
 log("Started; pointer movement: \(pointerEnabled); idle prompts: \(promptsEnabled)")

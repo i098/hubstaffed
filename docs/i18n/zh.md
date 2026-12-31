@@ -67,6 +67,11 @@ bash scripts/install.sh
 可在 **Saved configurations** 中保存设置。
 **Restore Defaults…** 仅开启隐藏菜单栏计时器的选项，不会删除已保存的配置。
 
+开启 **Keep Hubstaff in the background on start**，即可在后台启动计时器，不弹出 Hubstaff 窗口。
+重复启动不会重置正在运行的计时器。
+**Tracked this week** 显示本周已记录的工时和 **Weekly target** 设定的目标。
+如果 Hubstaff 本地没有当前组织或项目的每周限额数据，会显示 **Unavailable**。
+
 ## 设置计时计划
 
 点击菜单栏中的秒表图标，选择 **Settings…**（界面为英文）。
@@ -79,7 +84,9 @@ bash scripts/install.sh
 
 ### 可选的 Display Utility
 
-此功能默认关闭，只有使用时才需要在“系统设置 > 隐私与安全性 > 辅助功能”中授权。
+此功能默认关闭。后台启动也可能需要辅助功能权限。
+点击 **Open System Settings**，仅在信任该应用时授予权限，然后返回 Hubstaffed 或点击 **Check Again**。
+[查看权限设置截图和说明](../../setup.md#accessibility)
 计时期间，该工具会根据近期键盘活动移动指针，不会点击鼠标，也不保存按键内容。
 还可单独开启自动确认 **Keep Idle Time**，将空闲时间计入工时。
 请先征得相关方同意，确认所在组织允许使用这些功能，并核对实际记录的工时。

@@ -14,9 +14,9 @@
 
 English · [العربية](docs/i18n/ar.md) · [中文](docs/i18n/zh.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with both official icons hidden, a menu bar time picker, saved configurations and an optional weekly target">
+<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with background starts, menu bar controls and tracked hours next to the weekly target">
 
-*Both Hubstaff icons are hidden in this example. The Hubstaffed stopwatch stays visible.*
+*Sample week: 24.75 hours tracked toward a 37.5-hour target.*
 
 </div>
 
@@ -26,11 +26,11 @@ Hubstaff does not publish or endorse this project.
 
 ## Features
 
-- **[Timer](docs/usage.md#timer):** Start or stop the selected project or task from the stopwatch menu.
+- **[Timer](docs/usage.md#timer):** Start in the background or stop from the stopwatch menu. Starting again leaves a running timer alone.
 - **[Menu bar](docs/usage.md#hubstaff-icons):** Hide either or both Hubstaff icons. Show a clock, decimal hours or just the stopwatch.
 - **[Saved configurations](docs/usage.md#saved-configurations):** Save a setup, restore defaults or open Hubstaffed at login.
 - **[Schedule](docs/usage.md#schedule):** Set a reminder or automatic start, an optional stop, weekday limits and independent time offsets.
-- **[Weekly target](docs/usage.md#weekly-target):** Plan daily starts and stops that add up to your chosen weekly hours, with even or randomized shifts.
+- **[Weekly target](docs/usage.md#weekly-target):** Compare tracked hours with your target and plan even or randomized daily shifts.
 - **[Display Utility](docs/usage.md#display-utility):** Choose click-free pointer movement or automatic acceptance of **Keep Idle Time** after recent keyboard activity.
   Both are off by default.
   The second option can change recorded work time.
@@ -47,6 +47,9 @@ Hubstaff does not publish or endorse this project.
 The app is locally signed, not notarized by Apple.
 macOS may block the first launch.
 See [verification and first launch](setup.md#install-the-dmg) before approving it.
+
+For background starts with Hubstaff hidden from the Dock, use **Open System Settings** to [allow Accessibility](setup.md#accessibility).
+Weekly progress uses the active organization or project’s local Hubstaff weekly limit when available.
 
 [Build from source, update or uninstall](setup.md) · [Troubleshooting](SUPPORT.md) · [Permissions and timekeeping](docs/usage.md#display-utility)
 
@@ -66,7 +69,7 @@ See [verification and first launch](setup.md#install-the-dmg) before approving i
 | [Sources/Hubstaffed](Sources/Hubstaffed/) | Menu bar, schedule, settings and helper lifecycle |
 | [Sources/DisplayUtility](Sources/DisplayUtility/) | Keyboard activity checks, pointer safety and idle prompt handling |
 | [scripts](scripts/) | Build, install, test and uninstall commands |
-| [Tests](Tests/) | Offline schedule and pointer safety checks |
+| [Tests](Tests/) | Offline timer, configuration, weekly progress and pointer safety checks |
 | [docs](docs/) | [Usage](docs/usage.md), [architecture](docs/architecture.md) and [translations](docs/i18n/) |
 | [.github](.github/) | macOS CI, issue forms, pull request template and code owners |
 

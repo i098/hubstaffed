@@ -6,6 +6,10 @@
 
 Click the stopwatch to check the project before choosing **Start Timer** or **Stop Timer**.
 The number is today’s total for the active project, not the length of the latest session.
+Turn on **Keep Hubstaff in the background on start** to hide the official window for manual starts, reminders and scheduled starts.
+If macOS needs [Accessibility access](../setup.md#accessibility), click **Open System Settings** beside the switch.
+Without access, macOS can leave the window visible, especially when the Dock icon is hidden.
+Hubstaffed checks tracking before starting. A second start leaves a running timer alone.
 Choose **Open Hubstaff** to change the project or task.
 **Quit Hubstaffed** closes the companion and its helper, not the official tracker.
 
@@ -51,6 +55,9 @@ All times use the Mac’s local calendar.
 
 Enable **Weekly target** to replace the daily controls with an automatic start and stop each day.
 Type weekly hours such as `37.5` (up to two decimal places), then choose your preferred start and **Structured** or **Randomized**.
+**Tracked this week** shows hours worked against your target, not scheduled hours.
+It uses Hubstaff’s current weekly limit for the active organization (or project) and adds the active project’s time since the last sync.
+If Hubstaff has no matching weekly total on this Mac, the display says **Unavailable**.
 **Structured** splits the target evenly, to within one second per day.
 **Randomized** shifts starts by up to an hour and varies durations without changing the total.
 Expand **Daily auto-start and stop** to see this week's local times.
@@ -100,6 +107,9 @@ Neither control changes Hubstaff’s idle timeout or guarantees that Hubstaff re
 
 The helper runs only when a switch is on and the companion reports tracking.
 It reads elapsed time since input, not the keys you pressed.
+If access is missing, click **Open System Settings** and allow Hubstaffed only if you trust it.
+Use **Show in Finder** to locate the app if you need to add it.
+Return to Hubstaffed to retry, or click **Check Again**.
 **Open Log** shows the local helper log.
 **Restart** restarts the helper, not Hubstaff.
-See [setup](../setup.md#5-install-and-verify) for permissions.
+See [setup](../setup.md#accessibility) for permissions.

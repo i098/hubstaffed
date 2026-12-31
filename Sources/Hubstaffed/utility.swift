@@ -8,6 +8,12 @@ final class DisplayUtility: ObservableObject {
         didSet { UserDefaults.standard.set(prompts, forKey: "acceptIdlePrompts"); restart() }
     }
     @Published private(set) var running = false
+    @Published private(set) var needsAccess = false
+    @Published private(set) var hasAppAccess = BackgroundStart.hasAccess
+    @Published private(set) var accessStillDenied = false
+    private var checkingAccess = false
+    static let permissionPane = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+        ? "System & App Protection Override" : "Privacy & Security → Accessibility"
     @Published private(set) var error: String?
     private var tracking = false
     private var worker: Process?
@@ -15,7 +21,7 @@ final class DisplayUtility: ObservableObject {
     private let logURL: URL
 
     init(executable: URL = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/display-utility"),
-         logURL: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Hubstaffed.log")) {
+         logURL: URL = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/\(appName).log")) {
         self.executable = executable
         self.logURL = logURL
     }
@@ -27,15 +33,41 @@ final class DisplayUtility: ObservableObject {
     }
 
     func update(tracking: Bool) {
+        if BackgroundStart.enabled || needsAccess { refreshAccess() }
         guard self.tracking != tracking else { return }
         self.tracking = tracking
         restart()
+    }
+
+    func openPermissions() {
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+        checkingAccess = NSWorkspace.shared.open(url)
+        error = checkingAccess ? nil : "Open System Settings → \(Self.permissionPane)."
+    }
+
+    func checkAccess(onReturn: Bool) {
+        let requested = !onReturn || checkingAccess
+        checkingAccess = false
+        refreshAccess()
+        guard requested else { return }
+        accessStillDenied = !hasAppAccess
+        if needsAccess { restart() }
+    }
+
+    private func refreshAccess() {
+        let granted = BackgroundStart.hasAccess
+        guard granted != hasAppAccess else { return }
+        hasAppAccess = granted
+        accessStillDenied = false
+        if granted && needsAccess { restart() }
     }
 
     func restart() {
         if let worker, worker.isRunning { worker.terminate() }
         worker = nil
         running = false
+        needsAccess = false
+        checkingAccess = false
         error = nil
         guard tracking && (pointer || prompts) else { return }
         let process = Process()
@@ -51,9 +83,8 @@ final class DisplayUtility: ObservableObject {
                     guard let self, self.worker === finished else { return }
                     self.worker = nil
                     self.running = false
-                    self.error = finished.terminationStatus == 2
-                        ? "Allow Accessibility in System Settings, then restart Display Utility."
-                        : "Display Utility stopped. Check the log."
+                    self.needsAccess = finished.terminationStatus == 2
+                    if !self.needsAccess { self.error = "Display Utility stopped. Check the log." }
                 }
             }
             try process.run()
