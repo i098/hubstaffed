@@ -5,7 +5,16 @@
 Hubstaffed 是用 Swift 编写的原生 macOS 菜单栏工具，可在周一至周五自动启动或停止 Hubstaff 计时器，也可以只提醒你开始计时。
 这是非官方项目，未获 Hubstaff 认可，也不包含 Hubstaff 桌面客户端。
 
-## 安装
+## 直接安装，无需编译
+
+在运行 macOS 13 或更高版本的 Apple 芯片 Mac 上，先安装 [Hubstaff](https://hubstaff.com/download) 并登录。
+[下载 DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg)，打开后将 Hubstaffed 拖入“应用程序”，然后推出磁盘映像。
+此应用仅在本地签名，未经 Apple 公证。
+请参阅[下载验证与首次启动](../../setup.md#install-the-dmg)。
+要隐藏灰色计时器，请开启 **Settings… → Hide Hubstaff’s menu bar timer**。
+Hubstaff 图标会保留在程序坞中。
+
+## 从源码安装
 
 ### 1. 检查 Mac 和系统版本
 
@@ -53,16 +62,19 @@ cd hubstaffed
 bash scripts/install.sh
 ```
 
-脚本会编译应用，将它安装到 `~/Applications/Hubstaffed.app`，为当前用户注册登录时启动的代理 `local.hubstaffed`，并立即启动应用。
+脚本会编译应用，将它安装到 `~/Applications/Hubstaffed.app` 并立即启动。
+如需登录时启动，请开启 **Start at login**。
+可在 **Saved configurations** 中保存设置。
+**Restore Defaults…** 仅开启隐藏菜单栏计时器的选项，不会删除已保存的配置。
 
 ## 设置计时计划
 
 点击菜单栏中的秒表图标，选择 **Settings…**（界面为英文）。
-计划默认关闭，仅在周一至周五生效，可跨午夜。
+计划默认关闭，可跨午夜。开启 **Weekdays only** 可跳过周末。
 
 - **Start time**：选择 **Off**（关闭）、**Start timer**（开始计时）或 **Remind me**（仅提醒）。
 - **End time**：选择 **Off**（关闭）或 **Stop timer**（停止计时）。
-- 开始和结束时间的随机偏移范围可分别设置，默认均为 ±60 分钟，精确到秒。
+- 开始和结束时间的随机偏移范围可分别设置，默认为零，最大为 ±60 分钟，精确到秒。
   如需准时执行，请将对应的偏移量设为 `0`。
 
 ### 可选的 Display Utility

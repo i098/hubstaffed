@@ -10,13 +10,13 @@
 [![Stars](https://img.shields.io/github/stars/i098/hubstaffed?style=for-the-badge)](https://github.com/i098/hubstaffed/stargazers)
 [![Last commit](https://img.shields.io/github/last-commit/i098/hubstaffed?style=for-the-badge&label=updated)](https://github.com/i098/hubstaffed/commits/main)
 
-[Install](#install) · [User guide](docs/usage.md) · [Troubleshooting](SUPPORT.md) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
+**[Download for Mac (DMG)](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg)** · [Install](#install) · [User guide](docs/usage.md) · [Changelog](CHANGELOG.md) · [Contribute](CONTRIBUTING.md)
 
 English · [العربية](docs/i18n/ar.md) · [中文](docs/i18n/zh.md) · [Español](docs/i18n/es.md) · [Français](docs/i18n/fr.md) · [Русский](docs/i18n/ru.md)
 
-<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with separate start and stop times, offsets and two optional display controls">
+<img src="docs/images/settings.png" width="440" alt="Hubstaffed settings with both official icons hidden, a menu bar time picker, saved configurations and an optional weekly target">
 
-*Scheduling and Display Utility are off until you turn them on.*
+*Both Hubstaff icons are hidden in this example. The Hubstaffed stopwatch stays visible.*
 
 </div>
 
@@ -27,37 +27,28 @@ Hubstaff does not publish or endorse this project.
 ## Features
 
 - **[Timer](docs/usage.md#timer):** Start or stop the selected project or task from the stopwatch menu.
+- **[Menu bar](docs/usage.md#hubstaff-icons):** Hide either or both Hubstaff icons. Show a clock, decimal hours or just the stopwatch.
+- **[Saved configurations](docs/usage.md#saved-configurations):** Save a setup, restore defaults or open Hubstaffed at login.
 - **[Schedule](docs/usage.md#schedule):** Set a reminder or automatic start, an optional stop, weekday limits and independent time offsets.
+- **[Weekly target](docs/usage.md#weekly-target):** Plan daily starts and stops that add up to your chosen weekly hours, with even or randomized shifts.
 - **[Display Utility](docs/usage.md#display-utility):** Choose click-free pointer movement or automatic acceptance of **Keep Idle Time** after recent keyboard activity.
   Both are off by default.
   The second option can change recorded work time.
 
 ## Install
 
-1. **Check the Mac.** Open **Apple menu → About This Mac**.
-   You need an Apple silicon chip and macOS 13 or later.
-   See [setup](setup.md) for upgrade steps and terminal checks.
-2. **Install Git and Swift.** Run this in Terminal, select **Install**, and wait for Apple’s installer to finish.
+1. On an Apple silicon Mac running macOS 13 or later, install [Hubstaff for Mac](https://hubstaff.com/download) in Applications, sign in and select a project.
+2. [Download Hubstaffed-arm64.dmg](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg).
+   No Git, Swift or Xcode required.
+3. Open the disk image, drag **Hubstaffed** to **Applications**, then eject the image.
+4. Open **Hubstaffed** from Applications and choose **stopwatch → Settings…**.
+   New installations hide Hubstaff’s gray menu bar timer and leave all other switches off.
 
-   ```sh
-   xcode-select --install
-   ```
+The app is locally signed, not notarized by Apple.
+macOS may block the first launch.
+See [verification and first launch](setup.md#install-the-dmg) before approving it.
 
-3. **Install [Hubstaff for Mac](https://hubstaff.com/download).** Drag Hubstaff to Applications, open it, sign in and select an authorized project or task.
-   Quit other timer wrappers to avoid duplicate schedules.
-4. **Build and install Hubstaffed.** No `sudo`, API key, Homebrew or full Xcode download is required.
-
-   ```sh
-   git clone https://github.com/i098/hubstaffed.git
-   cd hubstaffed
-   bash scripts/install.sh
-   ```
-
-5. **Open the stopwatch → Settings…** Scheduling starts off.
-   Choose **Remind me** for a first run that asks before starting the timer.
-   For exact times, set each offset to `0`.
-
-[Verify the installation, update or uninstall](setup.md) · [Permissions and timekeeping](docs/usage.md#display-utility)
+[Build from source, update or uninstall](setup.md) · [Troubleshooting](SUPPORT.md) · [Permissions and timekeeping](docs/usage.md#display-utility)
 
 ## How it works
 

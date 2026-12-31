@@ -49,13 +49,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var polling = false
     let dock = DockModel()
     let utility = DisplayUtility()
-    var applyingDock = false
+    let configurations = Configurations()
     var lastTick = Date()
     var settingsWindow: NSWindow?
     var startReminder: NSAlert?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        Schedule.registerDefaults()
+        configurations.prepare(dock: dock, utility: utility)
         let button = statusItem.button!
         let size = NSFont.menuBarFont(ofSize: 0).pointSize
         button.font = .monospacedDigitSystemFont(ofSize: size, weight: .regular)
@@ -126,18 +126,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applyPendingDock() {
-        guard let hide = dock.pending, !applyingDock, status?.tracking != true else { return }
-        applyingDock = true
+        guard let location = dock.pending, !dock.applying, status?.tracking != true else { return }
+        dock.applying = true
         cliQueue.async {
             // Restarting Hubstaff would stop a running timer, so check again right before doing it.
             let fresh = runCLI("status").flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
             let safe = fresh?.tracking == false || !HubstaffDock.isRunning
-            let error = safe ? HubstaffDock.setHidden(hide) : nil
+            let error = safe ? HubstaffDock.setLocation(location) : nil
             DispatchQueue.main.async {
-                self.applyingDock = false
-                self.dock.hidden = HubstaffDock.isHidden
-                if safe, error != nil || self.dock.pending == hide { self.dock.pending = nil }
-                if let error { self.showAlert("Could not change the Dock setting", error) }
+                self.dock.applying = false
+                self.dock.location = HubstaffDock.location
+                if safe { self.dock.pending = nil }
+                if let error { self.showAlert("Could not change Hubstaff’s icons", error) }
             }
         }
     }
@@ -173,12 +173,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc func render() {
         let tracking = status?.tracking ?? false
-        var title = "–:––"
-        if let status {
-            let s = tracking ? max(0, Int(Date().timeIntervalSince(startDate))) : status.seconds
-            title = String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
-        }
+        let format = TimerFormat.current
+        let seconds = status.map { tracking ? max(0, Int(Date().timeIntervalSince(startDate))) : $0.seconds }
+        let title = format.title(seconds: seconds)
         let button = statusItem.button!
+        button.imagePosition = format == .hidden ? .imageOnly : .imageLeading
         if button.title != title { button.title = title }
         button.image = tracking ? trackingImage : stoppedImage
         projectItem.title = status == nil ? "Hubstaff is not responding" : status?.active_project?.name ?? "No project selected"
@@ -216,9 +215,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openSettings() {
-        if dock.pending == nil { dock.hidden = HubstaffDock.isHidden }
+        configurations.refreshLogin()
+        if dock.pending == nil { dock.location = HubstaffDock.location }
         if settingsWindow == nil {
-            let view = SettingsView(dock: dock, utility: utility) { [weak self] in self?.poll() }
+            let view = SettingsView(dock: dock, utility: utility, configurations: configurations) { [weak self] in self?.poll() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))
             window.title = "Hubstaffed"
             window.styleMask = [.titled, .closable]

@@ -31,11 +31,11 @@ It looks for the English **Keep Idle Time** button in the official Hubstaff proc
 
 | Location | Purpose |
 | --- | --- |
-| `local.hubstaffed` user defaults | Schedule, seed and optional switches |
-| `~/Library/LaunchAgents/local.hubstaffed.plist` | Starts the menu bar app at login |
+| `local.hubstaffed` user defaults | Schedule, seed, saved configurations, pending icon changes and optional switches |
+| `~/Library/LaunchAgents/local.hubstaffed.plist` | Opens the installed app when **Start at login** is enabled |
 | `~/Library/Logs/Hubstaffed.log` | Helper starts, access errors, pointer and prompt actions |
-| `~/Library/Application Support/Hubstaff/settings.json` | Hubstaff’s own settings; the Dock option updates `client.preferences.taskbar_behavior` while Hubstaff is closed |
+| `~/Library/Application Support/Hubstaff/settings.json` | Both icon switches update `client.preferences.taskbar_behavior` while Hubstaff is closed |
 
-The CLI and the Dock setting depend on the installed Hubstaff version.
+The CLI and the icon setting depend on the installed Hubstaff version.
 Treat the official settings file and CLI output as private.
 Use [offline tests](../Tests/main.swift) for schedule and destination logic instead of testing against real work sessions.

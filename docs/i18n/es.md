@@ -6,7 +6,16 @@ Hubstaffed es una aplicación nativa para la barra de menús de macOS, escrita e
 Permite programar el inicio y la parada del cronómetro de Hubstaff o recibir un recordatorio para iniciarlo.
 Es un proyecto independiente que no incluye la aplicación oficial ni cuenta con el respaldo de Hubstaff.
 
-## Instalación paso a paso
+## Instalar sin compilar
+
+En un Mac con chip de Apple y macOS 13 o posterior, instala [Hubstaff](https://hubstaff.com/download) e inicia sesión.
+[Descarga el DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg), ábrelo, arrastra Hubstaffed a Aplicaciones y expulsa la imagen.
+La aplicación tiene una firma local y Apple no la ha notarizado.
+Consulta [la verificación y el primer inicio](../../setup.md#install-the-dmg).
+Para ocultar el cronómetro gris, activa **Settings… → Hide Hubstaff’s menu bar timer**.
+Hubstaff seguirá visible en el Dock.
+
+## Instalación desde el código fuente
 
 ### 1. Comprueba el Mac
 
@@ -58,7 +67,9 @@ bash scripts/install.sh
 ```
 
 El instalador compila la aplicación, la guarda en `~/Applications/Hubstaffed.app` y la abre.
-También registra el agente `local.hubstaffed` para que la aplicación se abra al iniciar sesión en tu cuenta de macOS.
+Activa **Start at login** para abrir la aplicación al iniciar sesión.
+Guarda tus ajustes en **Saved configurations**.
+**Restore Defaults…** solo deja activa la opción de ocultar el cronómetro de la barra de menús y conserva las configuraciones guardadas.
 
 ## Configura el horario
 
@@ -68,8 +79,9 @@ La interfaz está en inglés y la programación está desactivada de forma prede
 - **Start time**: elige **Start timer** para iniciar el cronómetro, **Remind me** para recibir un aviso u **Off** para no hacer nada.
 - **End time**: elige **Stop timer** para detener el cronómetro u **Off** para dejarlo como está.
 
-La programación se aplica de lunes a viernes y admite turnos que terminan después de medianoche.
-Por defecto, tanto el inicio como el fin pueden adelantarse o retrasarse hasta 60 minutos, con precisión de un segundo.
+Activa **Weekdays only** para excluir los fines de semana.
+Se admiten turnos que terminan después de medianoche.
+Puedes elegir un margen de hasta 60 minutos con precisión de un segundo, inicialmente en cero.
 Ajusta cada margen por separado o pon ambos a `0` para respetar las horas exactas.
 
 ## Display Utility (opcional)

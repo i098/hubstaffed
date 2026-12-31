@@ -2,6 +2,40 @@
 
 [README](README.md) · [User guide](docs/usage.md) · [Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md)
 
+## Install the DMG
+
+1. Check for an Apple silicon chip and macOS 13 or later in **Apple menu → About This Mac**.
+   [Install Hubstaff](#3-install-the-official-hubstaff-desktop-app) and sign in.
+   You can skip the command-line tools and build steps.
+2. Download [Hubstaffed-arm64.dmg](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg) and [its checksum](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg.sha256) from the same [release](https://github.com/i098/hubstaffed/releases/latest).
+   To check the download, run these commands in Terminal:
+
+   ```sh
+   cd ~/Downloads
+   shasum -a 256 -c Hubstaffed-arm64.dmg.sha256
+   ```
+
+   Expect `Hubstaffed-arm64.dmg: OK`.
+   A mismatch means you should stop and download both files again.
+   A checksum checks file integrity, not the developer’s identity.
+3. Quit any other timer companion.
+   If switching from the source installer, run `bash scripts/uninstall.sh` in your old clone first to remove its login agent.
+4. Open the DMG, drag **Hubstaffed** onto **Applications**, then eject the disk image.
+   Open Hubstaffed from Applications.
+5. The app has an ad hoc signature, not an Apple Developer ID or notarization.
+   If macOS cannot verify the developer, review [Apple’s instructions](https://support.apple.com/en-us/102445).
+   Only if you trust the release, use **System Settings → Privacy & Security → Open Anyway** for Hubstaffed.
+   Do not proceed if macOS warns of malware or damaged software.
+6. Click the stopwatch and choose **Settings…**.
+   For automatic startup, enable **Start at login**.
+   To reuse a setup, see [Saved configurations](docs/usage.md#saved-configurations).
+
+To update, quit Hubstaffed and replace the app with the copy from the new DMG.
+To uninstall, turn off **Start at login**, quit Hubstaffed and move the app to Trash.
+Neither action stops the official Hubstaff timer.
+
+## Build from source
+
 Run the commands in Terminal, one block at a time, from your normal macOS account.
 Do not use `sudo`.
 If you only want to build or test, skip steps 3 and 5.
@@ -78,11 +112,11 @@ Keep the official Hubstaff app open.
 
 ```sh
 bash scripts/install.sh
-launchctl print "gui/$(id -u)/local.hubstaffed" | grep 'state = running'
+pgrep -x hubstaffed
 ```
 
-The installer rebuilds the app, copies it to `~/Applications/Hubstaffed.app` and starts it through `~/Library/LaunchAgents/local.hubstaffed.plist`.
-It starts again when you sign in to macOS.
+The installer rebuilds the app, copies it to `~/Applications/Hubstaffed.app` and opens it.
+To start it automatically when you sign in to macOS, turn on **Start at login**.
 Click the stopwatch and check that it shows your selected project.
 If your menu bar hides the stopwatch, open `~/Applications/Hubstaffed.app` again in Finder to bring up Settings.
 Open **Settings…** to configure the [schedule](docs/usage.md#schedule).
@@ -93,9 +127,9 @@ For first use, follow the macOS prompt, open **System Settings → Privacy & Sec
 Return to Settings and click **Restart** if the helper stopped.
 Do not grant permissions to unrelated apps.
 
-## Update
+## Update a source installation
 
-From the cloned `hubstaffed` directory:
+Quit Hubstaffed, then run these commands from the cloned `hubstaffed` directory:
 
 ```sh
 git pull --ff-only
@@ -105,11 +139,11 @@ bash scripts/install.sh
 Preferences survive an update.
 macOS may ask for Accessibility approval again after rebuilding.
 
-## Uninstall
+## Uninstall a source installation
 
-If you want Hubstaff’s original Dock icon back, turn off **Hide Hubstaff from Dock** and wait for any pending change to finish first.
+To restore both official icons, turn off both hide switches under **General** and wait for any pending change to finish first.
 Stop the official timer yourself if you want to end the work session.
-From the clone, run:
+Quit Hubstaffed, then run these commands from the clone:
 
 ```sh
 bash scripts/uninstall.sh

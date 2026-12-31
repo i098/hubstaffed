@@ -11,19 +11,8 @@ if (( $(sw_vers -productVersion | cut -d. -f1) < 13 )); then
     exit 1
 fi
 bash scripts/build.sh
-mkdir -p "$HOME/Applications" "$HOME/Library/LaunchAgents"
-plist=.build/$label.plist
-rm -f "$plist"
-plutil -create xml1 "$plist"
-plutil -insert Label -string "$label" "$plist"
-plutil -insert ProgramArguments -array "$plist"
-plutil -insert ProgramArguments.0 -string "$app/Contents/MacOS/hubstaffed" "$plist"
-plutil -insert RunAtLoad -bool YES "$plist"
-plutil -insert ProcessType -string Interactive "$plist"
-plutil -lint "$plist"
-
+mkdir -p "$HOME/Applications"
 unload
 ditto .build/Hubstaffed.app "$app"
-cp "$plist" "$agent"
-launchctl bootstrap "$domain" "$agent"
+open "$app"
 echo 'Hubstaffed installed. Open the stopwatch in the menu bar.'

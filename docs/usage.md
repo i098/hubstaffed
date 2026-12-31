@@ -9,8 +9,34 @@ The number is today’s total for the active project, not the length of the late
 Choose **Open Hubstaff** to change the project or task.
 **Quit Hubstaffed** closes the companion and its helper, not the official tracker.
 
-**Hide Hubstaff from Dock** changes the official app’s icon preference.
-Hubstaffed waits for tracking to stop before restarting Hubstaff to apply it.
+Use **Menu bar time** to show a clock with or without seconds, decimal hours with one or two places, or **Icon only**.
+The display format does not change recorded time.
+
+## Saved configurations
+
+Use **Save Current…**, enter a name and choose **Save**.
+Open **Saved configurations** to apply or delete a snapshot.
+Click a saved name or its pencil to rename it without changing the saved settings.
+Reusing a name asks before replacing it.
+Deleting a snapshot leaves your active settings alone.
+The first upgrade saves your previous settings as **My settings** without changing them.
+
+**Restore Defaults…** leaves only **Hide Hubstaff’s menu bar timer** on.
+It clears both offsets and disables scheduling, weekday limits, login startup and Display Utility.
+It does not delete saved configurations or stop an active timer.
+
+**Start at login** opens the companion when you sign in to macOS.
+It does not start tracking.
+If you added the app manually in macOS Login Items, remove that separate entry before using this switch.
+
+## Hubstaff icons
+
+Turn on **Hide Hubstaff’s menu bar timer** to remove the gray timer from the menu bar.
+Turn on **Hide Hubstaff from Dock** to remove its Dock icon.
+You can turn on both switches and still use **Open Hubstaff** from Hubstaffed’s stopwatch menu.
+Turn both switches off to show both official icons.
+
+Hubstaffed waits for tracking to stop before restarting Hubstaff to apply the change.
 If the app cannot confirm that it is safe to restart, it leaves the change pending.
 
 ## Schedule
@@ -18,13 +44,32 @@ If the app cannot confirm that it is safe to restart, it leaves the change pendi
 Start and end actions are independent and off on first launch.
 All times use the Mac’s local calendar.
 
+### Weekly target
+
+Enable **Weekly target** to replace the daily controls with an automatic start and stop each day.
+Type weekly hours such as `37.5` (up to two decimal places), then choose your preferred start and **Structured** or **Randomized**.
+**Structured** splits the target evenly, to within one second per day.
+**Randomized** shifts starts by up to an hour and varies durations without changing the total.
+Expand **Daily auto-start and stop** to see this week's local times.
+
+The week runs Monday through Sunday, or Monday through Friday with **Weekdays only** on.
+Shifts move earlier when necessary to finish on the same day.
+The limit is 160 hours across seven days or 114 across five, leaving space for daylight saving changes.
+Turning off the weekly target restores the regular start and end controls.
+
+The target is for a full planned week, not a guarantee of logged hours.
+Hubstaffed does not backfill missed time, compensate for manual stops or add hours to your timesheet.
+Changes take effect at the next scheduled boundary.
+
+### Daily controls
+
 1. Set **Start time** to **Remind me** for a confirmation, or **Start timer** to resume the selected project automatically.
 2. Choose **Stop timer** beside **End time** to stop tracking at the end, even if you started manually.
 3. Choose the hours and minutes, then set each offset.
    `0` keeps the exact time.
    With `±60 min`, a 9:00 AM start can fall anywhere from 8:00:00 AM to 10:00:00 AM.
    The start and stop draws are independent, with tighter limits where needed to preserve order.
-4. Leave **Weekdays only** on to skip weekends or turn it off for a daily schedule.
+4. Turn on **Weekdays only** to skip weekends or leave it off for a daily schedule.
    Check **Next start**, **Next reminder** or **Next stop** before leaving Settings.
 
 An end earlier than the start belongs to the next day.
