@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/i098/hubstaffed/issues/new?labels=question
+    about: Open a public question without logs, CLI output or private data.
+  - name: Report a vulnerability privately
+    url: https://github.com/i098/hubstaffed/security/advisories/new
+    about: Send security concerns directly to the maintainer.

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 86" fill="none" font-family="system-ui,sans-serif" font-size="16" text-anchor="middle">
+  <title>Local timer commands</title>
+  <g stroke="#525d6b" stroke-width="1.5">
+    <rect x="1" y="8" width="186" height="66" rx="10"/>
+    <rect x="267" y="8" width="186" height="66" rx="10"/>
+    <rect x="533" y="8" width="186" height="66" rx="10"/>
+  </g>
+  <path stroke="#6ee7c4" stroke-width="2" d="M198 41h56m-7-7 7 7-7 7m217-7h56m-7-7 7 7-7 7"/>
+  <g fill="#f0f6fc" font-weight="600"><text x="94" y="36">Hubstaffed</text><text x="360" y="36">HubstaffCLI</text><text x="626" y="36">Hubstaff</text></g>
+  <g fill="#f0f6fc" font-size="13"><text x="94" y="57">Menu and schedule</text><text x="360" y="57">Local commands</text><text x="626" y="57">Time records and sync</text></g>
+</svg>
