@@ -1,0 +1,41 @@
+# Architecture
+
+[README](../README.md) · [Setup](../setup.md) · [User guide](usage.md) · [Contributing](../CONTRIBUTING.md)
+
+## Timer and scheduling
+
+[The menu bar app](../Sources/Hubstaffed/main.swift) polls `HubstaffCLI status` every ten seconds on a serial queue.
+It updates the visible counter locally between polls and sends `resume` or `stop` for timer changes.
+An automatic start can ask the CLI to launch Hubstaff.
+The official app owns authentication, project selection, time records and network sync.
+Hubstaffed does not need a Hubstaff API key.
+
+[Schedule](../Sources/Hubstaffed/settings.swift) generates local calendar events from a persisted seed, the day and the boundary type.
+The same configuration yields the same daily offsets after a restart.
+The timer applies only the latest event crossed since its last tick.
+The schedule and the next-action preview share the same event list.
+
+## Optional helper
+
+[DisplayUtility](../Sources/Hubstaffed/utility.swift) starts a child process only while tracking and at least one option is enabled.
+A stopped or unavailable tracker stops the helper on the next status update.
+The helper also checks its parent process.
+
+[KeyboardActivity](../Sources/DisplayUtility/KeyboardActivity.swift) evaluates elapsed input times and pointer cooldowns.
+[The worker](../Sources/DisplayUtility/main.swift) checks the target and its ancestors before moving the cursor.
+Unrecognized controls or failed checks cause it to skip that target.
+Only the separate idle prompt option can invoke a button action.
+It looks for the English **Keep Idle Time** button in the official Hubstaff process.
+
+## Local files
+
+| Location | Purpose |
+| --- | --- |
+| `local.hubstaffed` user defaults | Schedule, seed and optional switches |
+| `~/Library/LaunchAgents/local.hubstaffed.plist` | Starts the menu bar app at login |
+| `~/Library/Logs/Hubstaffed.log` | Helper starts, access errors, pointer and prompt actions |
+| `~/Library/Application Support/Hubstaff/settings.json` | Hubstaff’s own settings; the Dock option updates `client.preferences.taskbar_behavior` while Hubstaff is closed |
+
+The CLI and the Dock setting depend on the installed Hubstaff version.
+Treat the official settings file and CLI output as private.
+Use [offline tests](../Tests/main.swift) for schedule and destination logic instead of testing against real work sessions.

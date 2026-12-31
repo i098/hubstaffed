@@ -1,0 +1,257 @@
+import AppKit
+import SwiftUI
+
+let cliPath = "/Applications/Hubstaff.app/Contents/MacOS/HubstaffCLI"
+let hubstaffURL = URL(fileURLWithPath: "/Applications/Hubstaff.app")
+let pollInterval: TimeInterval = 10
+
+struct Status: Decodable {
+    struct Project: Decodable {
+        let name: String
+        let tracked_today: String
+    }
+    let active_project: Project?
+    let tracking: Bool
+
+    var seconds: Int {
+        (active_project?.tracked_today ?? "0").split(separator: ":").reduce(0) { $0 * 60 + (Int($1) ?? 0) }
+    }
+}
+
+let cliQueue = DispatchQueue(label: "hubstaff-cli")
+
+func runCLI(_ command: String, autostart: Bool = false) -> Data? {
+    let process = Process()
+    process.executableURL = URL(fileURLWithPath: cliPath)
+    process.arguments = autostart ? ["--autostart", command] : [command]
+    let pipe = Pipe()
+    process.standardOutput = pipe
+    process.standardError = FileHandle.nullDevice
+    guard (try? process.run()) != nil else { return nil }
+    // The CLI waits on Hubstaff over IPC; do not let a hung app block the queue.
+    let timeout = DispatchWorkItem { process.terminate() }
+    DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: timeout)
+    let data = pipe.fileHandleForReading.readDataToEndOfFile()
+    process.waitUntilExit()
+    timeout.cancel()
+    return process.terminationStatus == 0 ? data : nil
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
+    let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+    let trackingImage = NSImage(systemSymbolName: "stopwatch.fill", accessibilityDescription: "Hubstaff timer running")
+    let stoppedImage = NSImage(systemSymbolName: "stopwatch", accessibilityDescription: "Hubstaff timer stopped")
+    let projectItem = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+    let toggleItem = NSMenuItem(title: "", action: #selector(toggleTracking), keyEquivalent: "")
+
+    var status: Status?
+    var startDate = Date()
+    var polling = false
+    let dock = DockModel()
+    let utility = DisplayUtility()
+    var applyingDock = false
+    var lastTick = Date()
+    var settingsWindow: NSWindow?
+    var startReminder: NSAlert?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Schedule.registerDefaults()
+        let button = statusItem.button!
+        let size = NSFont.menuBarFont(ofSize: 0).pointSize
+        button.font = .monospacedDigitSystemFont(ofSize: size, weight: .regular)
+        button.imagePosition = .imageLeading
+
+        let menu = NSMenu()
+        menu.autoenablesItems = false
+        menu.delegate = self
+        projectItem.isEnabled = false
+        let openItem = NSMenuItem(title: "Open Hubstaff", action: #selector(openHubstaff), keyEquivalent: "")
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        let quitItem = NSMenuItem(title: "Quit Hubstaffed", action: #selector(quit), keyEquivalent: "q")
+        for item in [toggleItem, openItem, settingsItem, quitItem] { item.target = self }
+        menu.items = [projectItem, .separator(), toggleItem, openItem, .separator(), settingsItem, quitItem]
+        statusItem.menu = menu
+
+        render()
+        poll()
+        for (interval, action) in [(pollInterval, #selector(poll)), (1, #selector(tick))] {
+            let timer = Timer(timeInterval: interval, target: self, selector: action, userInfo: nil, repeats: true)
+            timer.tolerance = interval / 10
+            RunLoop.main.add(timer, forMode: .common)
+        }
+    }
+
+    @objc func poll() {
+        guard !polling else { return }
+        polling = true
+        cliQueue.async {
+            let new = runCLI("status").flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
+            DispatchQueue.main.async {
+                self.polling = false
+                self.apply(new)
+            }
+        }
+    }
+
+    func apply(_ new: Status?) {
+        if let new {
+            let start = Date(timeIntervalSinceNow: -Double(new.seconds))
+            // Whole-second readings jitter; only resync on a real difference.
+            if status?.tracking != new.tracking || abs(start.timeIntervalSince(startDate)) > 1.5 {
+                startDate = start
+            }
+        }
+        status = new
+        utility.update(tracking: new?.tracking == true)
+        render()
+        applyPendingDock()
+    }
+
+    @objc func tick() {
+        let now = Date()
+        let previous = lastTick
+        lastTick = now
+        switch Schedule.action(after: previous, through: now) {
+        case .start:
+            send("resume", scheduled: true)
+        case .remind:
+            if status?.tracking != true { remindToStart() }
+        case .stop:
+            if let startReminder, NSApp.modalWindow === startReminder.window { NSApp.abortModal() }
+            send("stop", scheduled: true)
+        case nil:
+            break
+        }
+        render()
+    }
+
+    func applyPendingDock() {
+        guard let hide = dock.pending, !applyingDock, status?.tracking != true else { return }
+        applyingDock = true
+        cliQueue.async {
+            // Restarting Hubstaff would stop a running timer, so check again right before doing it.
+            let fresh = runCLI("status").flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
+            let safe = fresh?.tracking == false || !HubstaffDock.isRunning
+            let error = safe ? HubstaffDock.setHidden(hide) : nil
+            DispatchQueue.main.async {
+                self.applyingDock = false
+                self.dock.hidden = HubstaffDock.isHidden
+                if safe, error != nil || self.dock.pending == hide { self.dock.pending = nil }
+                if let error { self.showAlert("Could not change the Dock setting", error) }
+            }
+        }
+    }
+
+    /// Runs outside the timer callback and main queue so the clock and schedule keep going behind the alert.
+    func onRunLoop(_ block: @escaping () -> Void) {
+        RunLoop.main.perform(block)
+        CFRunLoopWakeUp(CFRunLoopGetMain())
+    }
+
+    func showAlert(_ title: String, _ text: String) {
+        onRunLoop {
+            let alert = NSAlert()
+            alert.messageText = title
+            alert.informativeText = text
+            NSApp.activate(ignoringOtherApps: true)
+            alert.runModal()
+        }
+    }
+
+    func remindToStart() {
+        onRunLoop {
+            let alert = NSAlert()
+            alert.messageText = "Start the Hubstaff timer?"
+            alert.addButton(withTitle: "Start Timer")
+            alert.addButton(withTitle: "Not Now")
+            NSApp.activate(ignoringOtherApps: true)
+            self.startReminder = alert
+            defer { self.startReminder = nil }
+            if alert.runModal() == .alertFirstButtonReturn, self.status?.tracking != true { self.send("resume") }
+        }
+    }
+
+    @objc func render() {
+        let tracking = status?.tracking ?? false
+        var title = "–:––"
+        if let status {
+            let s = tracking ? max(0, Int(Date().timeIntervalSince(startDate))) : status.seconds
+            title = String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+        }
+        let button = statusItem.button!
+        if button.title != title { button.title = title }
+        button.image = tracking ? trackingImage : stoppedImage
+        projectItem.title = status == nil ? "Hubstaff is not responding" : status?.active_project?.name ?? "No project selected"
+        toggleItem.title = tracking ? "Stop Timer" : "Start Timer"
+        toggleItem.isEnabled = status != nil
+    }
+
+    func menuWillOpen(_ menu: NSMenu) { poll() }
+
+    @objc func toggleTracking() {
+        send(status?.tracking == true ? "stop" : "resume")
+    }
+
+    func send(_ command: String, scheduled: Bool = false) {
+        cliQueue.async {
+            let starting = command == "resume"
+            if scheduled, let data = runCLI("status"),
+               let fresh = try? JSONDecoder().decode(Status.self, from: data), fresh.tracking == starting {
+                DispatchQueue.main.async { self.apply(fresh) }
+                return
+            }
+            let ok = runCLI(command, autostart: scheduled && starting) != nil
+            DispatchQueue.main.async {
+                if !ok {
+                    self.showAlert("Could not \(command == "stop" ? "stop" : "start") the timer", "Hubstaff did not respond.")
+                }
+                self.poll()
+            }
+        }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openSettings()
+        return true
+    }
+
+    @objc func openSettings() {
+        if dock.pending == nil { dock.hidden = HubstaffDock.isHidden }
+        if settingsWindow == nil {
+            let view = SettingsView(dock: dock, utility: utility) { [weak self] in self?.poll() }
+            let window = NSWindow(contentViewController: NSHostingController(rootView: view))
+            window.title = "Hubstaffed"
+            window.styleMask = [.titled, .closable]
+            window.isReleasedWhenClosed = false
+            window.center()
+            settingsWindow = window
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        settingsWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    @objc func openHubstaff() {
+        NSWorkspace.shared.openApplication(at: hubstaffURL, configuration: .init())
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        utility.update(tracking: false)
+    }
+
+    @objc func quit() { NSApp.terminate(nil) }
+}
+
+let app = NSApplication.shared
+// Finder can open a second copy while the login agent is still starting.
+if let id = Bundle.main.bundleIdentifier {
+    let instances = NSRunningApplication.runningApplications(withBundleIdentifier: id)
+    let first = instances.min { a, b in
+        if a.launchDate == b.launchDate { return a.processIdentifier < b.processIdentifier }
+        return (a.launchDate ?? .distantPast) < (b.launchDate ?? .distantPast)
+    }
+    if let first, first.processIdentifier != getpid() { exit(0) }
+}
+let delegate = AppDelegate()
+app.delegate = delegate
+app.setActivationPolicy(.accessory)
+app.run()

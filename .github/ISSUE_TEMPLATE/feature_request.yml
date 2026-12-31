@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a change to Hubstaffed.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This request is public.
+        Do not include logs, CLI output, screenshots, personal details or real workspace data.
+        [Report security issues privately](https://github.com/i098/hubstaffed/security/advisories/new).
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe where the current behavior gets in your way.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should change?
+      description: Include any effect on recorded time or required permissions.
+    validations:
+      required: true
