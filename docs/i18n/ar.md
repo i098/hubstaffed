@@ -5,7 +5,16 @@
 يتيح لك Hubstaffed جدولة تشغيل مؤقّت Hubstaff وإيقافه من شريط قوائم macOS، أو الاكتفاء بتذكيرك ببدء تسجيل الوقت.
 التطبيق مكتوب بلغة Swift لنظام macOS، وهو مشروع غير رسمي لا تعتمده شركة Hubstaff ولا يتضمن تطبيقها الرسمي.
 
-## التثبيت
+## التثبيت دون تجميع الشفرة
+
+على جهاز Mac بمعالج Apple silicon ونظام macOS 13 أو أحدث، ثبّت [Hubstaff](https://hubstaff.com/download) وسجّل الدخول.
+[نزّل ملف DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg) وافتحه واسحب Hubstaffed إلى مجلد التطبيقات، ثم أخرج صورة القرص.
+التطبيق موقّع محليًا ولم توثّقه Apple.
+راجع [التحقّق والتشغيل الأول](../../setup.md#install-the-dmg).
+لإخفاء المؤقّت الرمادي، اختر **Settings… → Hide Hubstaff’s menu bar timer**.
+ستبقى أيقونة Hubstaff في Dock.
+
+## التثبيت من الشفرة المصدرية
 
 ### 1. تحقّق من نوع المعالج وإصدار النظام
 

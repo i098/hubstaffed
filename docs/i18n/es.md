@@ -6,7 +6,16 @@ Hubstaffed es una aplicación nativa para la barra de menús de macOS, escrita e
 Permite programar el inicio y la parada del cronómetro de Hubstaff o recibir un recordatorio para iniciarlo.
 Es un proyecto independiente que no incluye la aplicación oficial ni cuenta con el respaldo de Hubstaff.
 
-## Instalación paso a paso
+## Instalar sin compilar
+
+En un Mac con chip de Apple y macOS 13 o posterior, instala [Hubstaff](https://hubstaff.com/download) e inicia sesión.
+[Descarga el DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg), ábrelo, arrastra Hubstaffed a Aplicaciones y expulsa la imagen.
+La aplicación tiene una firma local y Apple no la ha notarizado.
+Consulta [la verificación y el primer inicio](../../setup.md#install-the-dmg).
+Para ocultar el cronómetro gris, activa **Settings… → Hide Hubstaff’s menu bar timer**.
+Hubstaff seguirá visible en el Dock.
+
+## Instalación desde el código fuente
 
 ### 1. Comprueba el Mac
 

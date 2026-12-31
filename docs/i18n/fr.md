@@ -6,7 +6,16 @@ Hubstaffed est une application native écrite en Swift qui se loge dans la barre
 Vous pouvez programmer le démarrage et l’arrêt du chronomètre Hubstaff ou demander un rappel pour le lancer vous-même.
 Ce projet indépendant n’est pas approuvé par Hubstaff et ne comprend pas l’application officielle.
 
-## Installation pas à pas
+## Installer sans compiler
+
+Sur un Mac avec puce Apple et macOS 13 ou ultérieur, installez [Hubstaff](https://hubstaff.com/download) et connectez-vous.
+[Téléchargez le DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg), ouvrez-le, faites glisser Hubstaffed dans Applications et éjectez l’image disque.
+L’application est signée localement et n’est pas notarisée par Apple.
+Consultez les [instructions de vérification et de premier démarrage](../../setup.md#install-the-dmg).
+Pour masquer le chronomètre gris, activez **Settings… → Hide Hubstaff’s menu bar timer**.
+Hubstaff reste visible dans le Dock.
+
+## Installation à partir du code source
 
 ### 1. Vérifier la compatibilité du Mac
 

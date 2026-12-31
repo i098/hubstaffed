@@ -80,3 +80,21 @@ let point = PointerSafety.destination(candidate: candidate, isSafe: { $0.x > 2 }
 precondition(point == CGPoint(x: 3, y: 10))
 precondition(PointerSafety.destination(candidate: candidate, isSafe: { _ in false }) == nil)
 print("Passed: keyboard-only activity, cooldown and safe destination selection")
+
+let icons = DockModel()
+icons.location = .menuBarOnly
+icons.request(.dockOnly)
+precondition(icons.selection == .dockOnly && icons.location == .menuBarOnly)
+icons.request(.menuBarOnly)
+precondition(icons.pending == nil)
+icons.request(.both)
+precondition(icons.selection == .both)
+icons.location = .both
+icons.pending = nil
+icons.request(.dockOnly)
+precondition(icons.selection == .dockOnly)
+icons.request(.menuBarOnly)
+precondition(icons.selection == .menuBarOnly)
+icons.request(.both)
+precondition(icons.pending == nil)
+print("Passed: hide either native icon, switch pending locations and cancel")

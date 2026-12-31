@@ -8,18 +8,21 @@ let hubstaffSettingsURL = FileManager.default.homeDirectoryForCurrentUser
 
 /// Hubstaff's own "Show icon in" preference.
 enum HubstaffDock {
-    private static let menuBarOnly = "1"
-    private static let dockOnly = "2"
+    enum Location: String {
+        case both = "0"
+        case menuBarOnly = "1"
+        case dockOnly = "2"
+    }
 
     private static func load() -> [String: Any]? {
         guard let data = try? Data(contentsOf: hubstaffSettingsURL) else { return nil }
         return try? JSONSerialization.jsonObject(with: data) as? [String: Any]
     }
 
-    static var isHidden: Bool {
+    static var location: Location {
         let client = load()?["client"] as? [String: Any]
         let preferences = client?["preferences"] as? [String: Any]
-        return preferences?["taskbar_behavior"] as? String == menuBarOnly
+        return Location(rawValue: preferences?["taskbar_behavior"] as? String ?? "") ?? .both
     }
 
     /// Checks processes rather than NSRunningApplication: Hubstaff also has an unregistered child process,
@@ -36,7 +39,7 @@ enum HubstaffDock {
 
     /// Hubstaff reads the setting at launch and rewrites the file while running, so it must be closed for the edit.
     /// Returns an error message, or nil on success. Blocks; call off the main thread, with tracking stopped.
-    static func setHidden(_ hidden: Bool) -> String? {
+    static func setLocation(_ location: Location) -> String? {
         let wasRunning = isRunning
         NSRunningApplication.runningApplications(withBundleIdentifier: hubstaffBundleID).forEach { $0.terminate() }
         let deadline = Date(timeIntervalSinceNow: 15)
@@ -55,7 +58,7 @@ enum HubstaffDock {
               var preferences = client["preferences"] as? [String: Any] else {
             return "Hubstaff's settings file could not be read."
         }
-        preferences["taskbar_behavior"] = hidden ? menuBarOnly : dockOnly
+        preferences["taskbar_behavior"] = location.rawValue
         client["preferences"] = preferences
         root["client"] = client
         do {
@@ -184,11 +187,15 @@ struct Schedule: Equatable {
 }
 
 final class DockModel: ObservableObject {
-    @Published var hidden = HubstaffDock.isHidden
-    /// Requested value, waiting for tracking to stop.
-    @Published var pending: Bool?
+    @Published var location = HubstaffDock.location
+    @Published var pending: HubstaffDock.Location?
+    @Published var applying = false
 
-    func request(_ value: Bool) { pending = value == hidden ? nil : value }
+    var selection: HubstaffDock.Location { pending ?? location }
+
+    func request(_ value: HubstaffDock.Location) {
+        pending = value == location ? nil : value
+    }
 }
 
 struct SettingsView: View {
@@ -206,14 +213,15 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section {
-                Toggle("Hide Hubstaff from Dock", isOn: Binding(
-                    get: { dock.pending ?? dock.hidden },
-                    set: { dock.request($0); onDockChange() }))
+            Section("Hubstaff icons") {
+                iconToggle("Hide Hubstaff’s menu bar timer", when: .dockOnly)
+                iconToggle("Hide Hubstaff from Dock", when: .menuBarOnly)
                 if dock.pending != nil {
-                    Text("Applies when the timer stops").font(.callout).foregroundStyle(.secondary)
+                    Text(dock.applying ? "Updating Hubstaff…" : "Applies when the timer stops")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
             }
+            .disabled(dock.applying)
             Section("Schedule") {
                 row("Start time", minutes: $startMinutes, enabled: startMode != .off) {
                     Picker("At start", selection: $startMode) {
@@ -267,6 +275,16 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .frame(width: 440)
         .fixedSize()
+    }
+
+    private func iconToggle(_ title: String, when location: HubstaffDock.Location) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { dock.selection == location },
+            set: { enabled in
+                dock.request(enabled ? location : .both)
+                onDockChange()
+            }))
+        .help("Hubstaff must keep at least one icon visible. Hubstaffed’s timer stays in the menu bar.")
     }
 
     private func offset(_ title: String, minutes: Binding<Int>, enabled: Bool) -> some View {

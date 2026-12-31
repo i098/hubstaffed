@@ -5,7 +5,16 @@
 Hubstaffed 是用 Swift 编写的原生 macOS 菜单栏工具，可在周一至周五自动启动或停止 Hubstaff 计时器，也可以只提醒你开始计时。
 这是非官方项目，未获 Hubstaff 认可，也不包含 Hubstaff 桌面客户端。
 
-## 安装
+## 直接安装，无需编译
+
+在运行 macOS 13 或更高版本的 Apple 芯片 Mac 上，先安装 [Hubstaff](https://hubstaff.com/download) 并登录。
+[下载 DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg)，打开后将 Hubstaffed 拖入“应用程序”，然后推出磁盘映像。
+此应用仅在本地签名，未经 Apple 公证。
+请参阅[下载验证与首次启动](../../setup.md#install-the-dmg)。
+要隐藏灰色计时器，请开启 **Settings… → Hide Hubstaff’s menu bar timer**。
+Hubstaff 图标会保留在程序坞中。
+
+## 从源码安装
 
 ### 1. 检查 Mac 和系统版本
 

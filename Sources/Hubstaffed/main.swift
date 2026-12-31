@@ -49,7 +49,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     var polling = false
     let dock = DockModel()
     let utility = DisplayUtility()
-    var applyingDock = false
     var lastTick = Date()
     var settingsWindow: NSWindow?
     var startReminder: NSAlert?
@@ -126,18 +125,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     func applyPendingDock() {
-        guard let hide = dock.pending, !applyingDock, status?.tracking != true else { return }
-        applyingDock = true
+        guard let location = dock.pending, !dock.applying, status?.tracking != true else { return }
+        dock.applying = true
         cliQueue.async {
             // Restarting Hubstaff would stop a running timer, so check again right before doing it.
             let fresh = runCLI("status").flatMap { try? JSONDecoder().decode(Status.self, from: $0) }
             let safe = fresh?.tracking == false || !HubstaffDock.isRunning
-            let error = safe ? HubstaffDock.setHidden(hide) : nil
+            let error = safe ? HubstaffDock.setLocation(location) : nil
             DispatchQueue.main.async {
-                self.applyingDock = false
-                self.dock.hidden = HubstaffDock.isHidden
-                if safe, error != nil || self.dock.pending == hide { self.dock.pending = nil }
-                if let error { self.showAlert("Could not change the Dock setting", error) }
+                self.dock.applying = false
+                self.dock.location = HubstaffDock.location
+                if safe { self.dock.pending = nil }
+                if let error { self.showAlert("Could not change Hubstaff’s icons", error) }
             }
         }
     }
@@ -216,7 +215,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     @objc func openSettings() {
-        if dock.pending == nil { dock.hidden = HubstaffDock.isHidden }
+        if dock.pending == nil { dock.location = HubstaffDock.location }
         if settingsWindow == nil {
             let view = SettingsView(dock: dock, utility: utility) { [weak self] in self?.poll() }
             let window = NSWindow(contentViewController: NSHostingController(rootView: view))

@@ -20,6 +20,7 @@ bash scripts/build.sh
 ```
 
 The tests run offline and the build creates `.build/Hubstaffed.app` without installing it.
+Run `bash scripts/dmg.sh` to rebuild the app and create a verified `.build/Hubstaffed-arm64.dmg` and its SHA-256 checksum.
 Use fictional data in tests.
 Only test live timer changes with permission, since they can affect recorded work time.
 For documentation changes, check the links and instructions.

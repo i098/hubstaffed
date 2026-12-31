@@ -9,8 +9,15 @@ The number is today’s total for the active project, not the length of the late
 Choose **Open Hubstaff** to change the project or task.
 **Quit Hubstaffed** closes the companion and its helper, not the official tracker.
 
-**Hide Hubstaff from Dock** changes the official app’s icon preference.
-Hubstaffed waits for tracking to stop before restarting Hubstaff to apply it.
+## Hubstaff icons
+
+Turn on **Hide Hubstaff’s menu bar timer** to remove the gray timer from the menu bar.
+Hubstaffed’s stopwatch stays visible and the official app appears in the Dock.
+**Hide Hubstaff from Dock** does the reverse for the official app.
+Hubstaff requires at least one icon, so turning on one switch turns the other off.
+Turn both switches off to show both official icons.
+
+Hubstaffed waits for tracking to stop before restarting Hubstaff to apply the change.
 If the app cannot confirm that it is safe to restart, it leaves the change pending.
 
 ## Schedule

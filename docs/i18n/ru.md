@@ -7,7 +7,16 @@ Hubstaffed позволяет настроить запуск и останов�
 Это неофициальное нативное приложение на Swift, которое Hubstaff не одобряла.
 Официальный клиент Hubstaff нужно установить отдельно.
 
-## Установка
+## Установка без сборки
+
+На Mac с чипом Apple и macOS 13 или новее установите [Hubstaff](https://hubstaff.com/download) и войдите в аккаунт.
+[Скачайте DMG](https://github.com/i098/hubstaffed/releases/latest/download/Hubstaffed-arm64.dmg), откройте образ, перетащите Hubstaffed в «Программы» и извлеките образ.
+Приложение подписано локально и не прошло нотариальную проверку Apple.
+См. [проверку и первый запуск](../../setup.md#install-the-dmg).
+Чтобы скрыть серый таймер, включите **Settings… → Hide Hubstaff’s menu bar timer**.
+Значок Hubstaff останется в Dock.
+
+## Сборка из исходного кода
 
 ### 1. Проверьте процессор и версию macOS
 

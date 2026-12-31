@@ -16,7 +16,7 @@ jobs:
           persist-credentials: false
       - name: Check shell syntax
         run: for file in scripts/*.sh; do bash -n "$file"; done
-      - name: Build and verify the app signature
-        run: bash scripts/build.sh
+      - name: Build and verify the app and disk image
+        run: bash scripts/dmg.sh
       - name: Check schedules and pointer safety
         run: bash scripts/test.sh
